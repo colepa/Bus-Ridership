@@ -7,11 +7,22 @@ user.
 
 ## Opt-in
 
-- The only person who receives texts is the account owner, Cole Paris, on his
-  own mobile phone.
-- He opts in by adding his own number to the prototype's private settings file.
-  The prototype has no sign-up form, and no one else's number can be added.
-- No phone numbers are bought, imported or collected from anyone else.
+- Recipients are the account owner, Cole Paris, and at most a few coworkers
+  helping test the prototype. There is no public sign-up.
+- Consent is verbal. Before a number is added, the recipient is read the
+  script below and must answer "yes". The owner then adds the number by hand
+  to the prototype's private settings file and notes the date of consent.
+- No phone numbers are bought, imported or collected any other way.
+
+### Verbal consent script
+
+> "Do you agree to receive automated text alerts from Bus Ridership demo at
+> [phone number]? The texts say when a test student gets on or off a bus,
+> usually a few a day. Message and data rates may apply. Reply HELP for help
+> or STOP at any time to opt out. Consent is not a condition of anything. Do
+> you agree?"
+
+The number is added only after a clear "yes".
 
 ## Terms and conditions
 
