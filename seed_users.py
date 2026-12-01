@@ -12,6 +12,9 @@ Usage:
     uv run python seed_users.py --bus 2 --delete # remove bus 2's users
     uv run python seed_users.py --bus 2 --group <group_id>   # if the door has several groups
 
+Since routes (2026-11-24) every route group opens every bus door, so the door
+has several groups: always pass --group with the "Route ..." group's id.
+
 Needs VERKADA_API_KEY with read/write on Core Command and Door Access Management.
 Safe to run twice: users that already exist are just re-added to the group.
 """

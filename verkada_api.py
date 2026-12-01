@@ -1,15 +1,19 @@
 """Calls to Verkada's Command API: "Refresh roster", and video clips when a
 clip icon is clicked (short stream for the page, plus an "Open in Command" link).
 
-fetch_buses() returns, for every door in the org:
-    {"<door_id>": {"name": "Bus 12", "roster": {"<user_id>": "Student Name", ...}}}
+fetch_command() returns every door (= bus), every route and every driver:
+    {"buses":   {"<door_id>": "Bus 12"},
+     "routes":  {"<group_id>": {"name": "Route 12", "roster": {"<user_id>": "Student Name"}}},
+     "drivers": {"<user_id>": {"name": "Dana Lee", "route_id": "<group_id>" or None,
+                               "pin": "1234" or None}}}   # pin = Access entry code, never printed
 
-Roster = everyone who has access to that door:
-    access levels (door -> groups)  ->  groups (group -> users)  ->  users (user -> name)
-Schedules on access levels are ignored: in a level means on the roster.
+Set up in Command:
+    - one access group per route, named "Route ..." (ROUTE_PREFIX): its students + its driver
+    - one group "Bus Drivers" (DRIVERS_GROUP): every driver
+    - access levels so every route group and Bus Drivers can open every bus door
+Door access no longer decides the roster; the route groups do.
 
-Needs VERKADA_API_KEY with read access to Access Control (doors, access levels,
-groups, users).
+Needs VERKADA_API_KEY with read access to Access Control (doors, groups, users).
 
 fetch_photos() gets the roster's profile photos, also on "Refresh roster".
 """
@@ -22,6 +26,9 @@ from urllib.parse import parse_qs, urlencode, urljoin, urlsplit
 import httpx
 
 BASE = f"https://{os.getenv('VERKADA_REGION', 'api')}.verkada.com"
+
+ROUTE_PREFIX = "Route"          # access groups named "Route 12", "Route 7 AM", ... are routes
+DRIVERS_GROUP = "Bus Drivers"   # the access group holding every driver
 
 
 def get_token():
@@ -38,7 +45,7 @@ def api_get(token, path, params=None):
     return r.json()
 
 
-def fetch_buses():
+def fetch_command():
     token = get_token()
 
     # Every door in the org is a bus.
@@ -47,7 +54,7 @@ def fetch_buses():
         # The docs don't list the id field on doors; try the likely names.
         door_id = door.get("door_id") or door.get("doorId") or door.get("id")
         if door_id:
-            buses[door_id] = {"name": door.get("name") or door_id, "roster": {}}
+            buses[door_id] = door.get("name") or door_id
         else:
             print(f"[roster] door with no id field, skipping: keys={sorted(door)}")
 
@@ -56,21 +63,52 @@ def fetch_buses():
     for member in api_get(token, "/access/v1/access_users").get("access_members", []):
         names[member["user_id"]] = member.get("full_name") or member["user_id"]
 
-    # Access levels say which groups can open which doors.
-    group_users = {}   # cache: each group is fetched once even if it's in several levels
-    for level in api_get(token, "/access/v1/door/access_level").get("access_levels", []):
-        for group_id in level.get("access_groups", []):
-            if group_id not in group_users:
-                group = api_get(token, "/access/v1/access_groups/group", {"group_id": group_id})
-                group_users[group_id] = group.get("user_ids", [])
-            for door_id in level.get("doors", []):
-                bus = buses.setdefault(door_id, {"name": door_id, "roster": {}})
-                for user_id in group_users[group_id]:
-                    bus["roster"][user_id] = names.get(user_id, user_id)
+    # Every access group's name, then the members of the ones we care about.
+    route_groups = {}    # group_id -> name
+    drivers_group = None
+    for group in api_get(token, "/access/v1/access_groups").get("access_groups", []):
+        name = group.get("name") or ""
+        if name == DRIVERS_GROUP:
+            drivers_group = group["group_id"]
+        elif name.startswith(ROUTE_PREFIX):
+            route_groups[group["group_id"]] = name
+    if drivers_group is None:
+        print(f'[roster] no access group named "{DRIVERS_GROUP}": no drivers, so no card can start a route')
 
-    for door_id, bus in buses.items():
-        print(f"[roster] {bus['name']}: {len(bus['roster'])} students")
-    return buses
+    def members(group_id):
+        return api_get(token, "/access/v1/access_groups/group", {"group_id": group_id}).get("user_ids", [])
+
+    drivers = {}
+    if drivers_group:
+        for user_id in members(drivers_group):
+            drivers[user_id] = {"name": names.get(user_id, user_id), "route_id": None}
+
+    # A route group = its students, plus its driver (who is also in Bus Drivers).
+    routes = {}
+    for group_id, route_name in route_groups.items():
+        roster = {}
+        for user_id in members(group_id):
+            if user_id not in drivers:
+                roster[user_id] = names.get(user_id, user_id)
+            elif drivers[user_id]["route_id"] is None:
+                drivers[user_id]["route_id"] = group_id
+            else:
+                print(f"[roster] {drivers[user_id]['name']} is in two route groups; "
+                      f"keeping the first, ignoring {route_name}")
+        routes[group_id] = {"name": route_name, "roster": roster}
+        print(f"[roster] {route_name}: {len(roster)} students")
+
+    # Each driver's Access PIN (entry code in Command) = their driver page sign-in.
+    # Never print it. None = no PIN set in Command.
+    for user_id, driver in drivers.items():
+        user = api_get(token, "/access/v1/access_users/user", {"user_id": user_id})
+        driver["pin"] = user.get("entry_code") or None
+
+    for driver in drivers.values():
+        if driver["route_id"] is None:
+            print(f"[roster] driver {driver['name']} is in no Route group")
+    print(f"[roster] {len(buses)} buses, {len(routes)} routes, {len(drivers)} drivers")
+    return {"buses": buses, "routes": routes, "drivers": drivers}
 
 
 def fetch_photos(user_ids):

@@ -19,6 +19,7 @@ tools/verkada-probe/captures/
 # Live app state (test-org names). Never commit.
 state.json
 state.tmp
+state.backup.json
 
 # Profile photos from the test org. Never commit.
 photos/
@@ -32,3 +33,7 @@ Paris ASE Project Proposal*.pdf
 
 # Parent phone numbers. Never commit.
 parents.json
+
+# Clips of test-org footage waiting to be sent to parents. Never commit.
+gifs/
+mms_clips/

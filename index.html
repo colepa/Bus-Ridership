@@ -26,15 +26,23 @@
   /* left icon rail */
   .rail { width: 76px; flex: none; background: var(--panel); border-right: 1px solid var(--border);
           display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 20px 0;
-          position: sticky; top: 0; height: 100vh; }
+          position: sticky; top: 0; height: 100vh; z-index: 10; }
   .rail a, .rail .deco { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; color: #3c4650; }
   .rail .waffle { height: 32px; margin-top: 8px; }            /* visual only, not clickable */
   .rail .bottom { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 6px; }
   .rail .avatar { width: 40px; height: 40px; border-radius: 50%; background: #000; margin-top: 6px; }
-  .rail a:hover { background: var(--chip); }
   .rail a.active { background: var(--blue); color: #fff; }
+  /* hover: the icon grows into a pill with its label, drawn over the page like Command */
+  .rail a { position: relative; }
+  .rail a svg { position: relative; z-index: 1; }             /* icon stays on top of the pill */
+  .rail a::after { content: attr(data-label); display: none; position: absolute; left: 0; top: 0;
+                   height: 48px; line-height: 48px; padding: 0 20px 0 48px; border-radius: 24px;
+                   background: var(--chip); color: #3c4650; font-size: 14px; white-space: nowrap; }
+  .rail a:hover::after { display: block; }
+  .rail a.active::after { background: var(--blue); color: #fff; }
 
-  .content { flex: 1; min-width: 0; padding: 20px 32px 40px; max-width: 1280px; }
+  /* centered column on wide monitors, like Command */
+  .content { flex: 1; min-width: 0; padding: 20px 32px 40px; max-width: 1280px; margin: 0 auto; }
 
   /* page title row: title | tabs ......... search  refresh */
   .page-head { display: flex; align-items: center; gap: 20px; margin-bottom: 20px; min-height: 48px; }
@@ -62,6 +70,18 @@
   .pill-btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
   .pill-btn.primary:hover { filter: brightness(.95); }
   .pill-btn.small { height: 34px; padding: 0 14px; font-size: 14px; }
+  /* route picker next to "Start route": outline pill + the same menu as the search dropdown */
+  .route-pick { position: relative; }
+  .route-pick > .pill-btn { max-width: 280px; }
+  .route-pick > .pill-btn .label { overflow: hidden; text-overflow: ellipsis; }
+  .route-pick > .pill-btn .chev { transform: rotate(90deg); color: var(--muted); }
+  .route-pick.open > .pill-btn { background: #fff; box-shadow: 0 0 0 1px var(--blue); border-color: var(--blue); }
+  .route-pick.open > .pill-btn .chev { transform: rotate(-90deg); }
+  .route-pick .dropdown { left: auto; right: 0; min-width: 100%; width: max-content; max-width: 340px;
+                          max-height: 360px; overflow-y: auto; }
+  .route-pick .dropdown a { cursor: pointer; }
+  .route-pick .dropdown .tick { width: 18px; color: var(--blue); }
+  .route-pick .dropdown a.selected { font-weight: 600; }
   .round-btn { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--outline);
                background: var(--panel); display: grid; place-items: center; flex: none; }
   .round-btn:hover { background: var(--chip); }
@@ -222,6 +242,23 @@
   .attn { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
   .attn.amber { color: var(--amber); } .attn.green { color: var(--green); } .attn.red { color: var(--red); }
   .attn-text { color: var(--muted); font-weight: 500; font-size: 14px; }
+  /* AM / PM: small gray sun or moon right before the text (amPmTag) */
+  .ampm { display: inline-flex; align-items: center; gap: 4px; vertical-align: bottom; white-space: nowrap; }
+  .ampm svg { color: var(--muted); }
+  .attn.muted { color: var(--muted); }   /* every issue of that type resolved */
+  /* driver page: issue counts one type per line, chevron that opens a run's issues */
+  .issue-counts { display: flex; flex-direction: column; gap: 4px; }
+  td.run-chev { width: 40px; padding-left: 0; color: var(--muted); }
+  td.run-chev svg { transition: transform .15s; }
+  tr.open td.run-chev svg { transform: rotate(90deg); }
+  tr.run-detail td { padding: 0 0 8px; white-space: normal; background: #fbfcfd; }
+  tr.run-detail .event { padding-left: 48px; }
+  /* 8 columns: tighter padding than other tables so it fits the panel;
+     if the window is still too narrow, scroll inside the panel instead of spilling out */
+  .runs-panel { overflow-x: auto; }
+  table.runs th, table.runs td { padding-left: 14px; padding-right: 14px; }
+  table.runs th:first-child, table.runs td:first-child { padding-left: 24px; }
+  table.runs tr.run-detail td { padding: 0 0 8px; }
   /* hover preview of a bus's issues */
   .attn-wrap { position: relative; display: inline-block; }
   /* Invisible strip over the 8px gap down to the pop-up, so moving the
@@ -276,6 +313,18 @@
   .no-footage .sub { max-width: 300px; line-height: 1.45; }
   .player-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 24px; }
 
+  /* "drivers have no PIN" pop-up: same card as the driver page's scan pop-up (amber = needs a fix) */
+  .scan-card { background: var(--panel); border-radius: 20px; width: min(560px, 100%);
+               padding: 40px 32px 32px; display: flex; flex-direction: column; align-items: center; gap: 10px;
+               text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.3); border-top: 10px solid var(--amber);
+               animation: pop .18s ease-out; }
+  .scan-card .event-icon { width: 64px; height: 64px; margin-bottom: 6px; }
+  .scan-name { font-size: 28px; font-weight: 700; line-height: 1.2; margin-bottom: 16px; }
+  .scan-sub { font-size: 16px; color: var(--muted); line-height: 1.5; }
+  .scan-actions { display: flex; gap: 12px; margin-top: 16px; }
+  .scan-actions .pill-btn { min-width: 140px; justify-content: center; }
+  @keyframes pop { from { transform: scale(.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
   /* narrow windows (laptop split screen, tablet) */
   @media (max-width: 1000px) {
     .content { padding: 16px; }
@@ -298,6 +347,13 @@
     <rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M8 21v-3M16 21v-3"/><circle cx="8" cy="14.5" r=".8"/><circle cx="16" cy="14.5" r=".8"/></symbol>
   <symbol id="i-people" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
     <circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M15.5 4.8a3.3 3.3 0 0 1 0 6.4M18 14.8c1.8.7 3 2.5 3.5 5.2"/></symbol>
+  <symbol id="i-wheel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.2"/><path d="M3.3 10.5l6.5 1M20.7 10.5l-6.5 1M12 14.2V21"/></symbol>
+  <!-- AM / PM: filled sun and moon, small and gray next to the text -->
+  <symbol id="i-sun" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="4.5"/><path d="M2.5 12h2M12 2.5v2M19.5 12h2M12 19.5v2M5.3 5.3l1.4 1.4M18.7 5.3l-1.4 1.4M17.3 17.3l1.4 1.4M6.7 17.3l-1.4 1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 3h.4a7.5 7.5 0 0 0 7.9 12.4A9 9 0 1 1 12 3z"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
     <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
@@ -308,6 +364,12 @@
     <rect x="2.5" y="6" width="13.5" height="12" rx="2"/><path d="M16 10.5l5.5-3v9l-5.5-3z"/></symbol>
   <symbol id="i-nocamera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
     <rect x="2.5" y="6" width="13.5" height="12" rx="2"/><path d="M16 10.5l5.5-3v9l-5.5-3z"/><path d="M3 3l18 18"/></symbol>
+  <!-- issue icons: wrong bus = crossed-out school bus (side view), never tapped off = find the student -->
+  <symbol id="i-busoff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2 7h15.5a3 3 0 0 1 3 2.6L21 14v2.5a1 1 0 0 1-1 1H2z"/><rect x="4" y="9" width="11" height="3" rx=".5"/>
+    <path d="M7.7 9v3M11.3 9v3M17 9.5h2.3"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/><path d="M3 3l18 18"/></symbol>
+  <symbol id="i-usersearch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="10" cy="7" r="3.5"/><path d="M4 20v-1a5 5 0 0 1 5-5h2.5"/><circle cx="17" cy="17" r="2.8"/><path d="M19.1 19.1L21.5 21.5"/></symbol>
   <symbol id="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
     <path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.3v.1"/></symbol>
   <symbol id="i-card" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
@@ -340,8 +402,9 @@
 
 <nav class="rail">
   <span class="deco waffle"><svg width="22" height="22"><use href="#i-waffle"/></svg></span>
-  <a href="#" id="rail-buses" title="Buses"><svg width="24" height="24"><use href="#i-bus"/></svg></a>
-  <a href="#students" id="rail-students" title="Students"><svg width="24" height="24"><use href="#i-people"/></svg></a>
+  <a href="#" id="rail-buses" data-label="Buses" aria-label="Buses"><svg width="24" height="24"><use href="#i-bus"/></svg></a>
+  <a href="#students" id="rail-students" data-label="Students" aria-label="Students"><svg width="24" height="24"><use href="#i-people"/></svg></a>
+  <a href="#drivers" id="rail-drivers" data-label="Drivers" aria-label="Drivers"><svg width="24" height="24"><use href="#i-wheel"/></svg></a>
   <div class="bottom">  <!-- visual only, not clickable -->
     <span class="deco"><svg width="24" height="24"><use href="#i-bugdoc"/></svg></span>
     <span class="deco"><svg width="24" height="24"><use href="#i-bell"/></svg></span>
@@ -359,6 +422,7 @@
     <nav class="tabs">
       <a href="#" id="tab-buses">Buses</a>
       <a href="#students" id="tab-students">Students</a>
+      <a href="#drivers" id="tab-drivers">Drivers</a>
     </nav>
     <span class="spacer"></span>
     <label class="search">
@@ -410,6 +474,17 @@
   </div>
 </div>
 
+<!-- Drivers with no Access PIN in Command can't sign in to the driver page.
+     Shown on the first load in this tab and after every Refresh roster (showNoPin). -->
+<div id="no-pin" class="overlay" hidden onclick="if (event.target === this) this.hidden = true">
+  <div class="scan-card">
+    <div class="event-icon amber"><svg width="28" height="28"><use href="#i-warn"/></svg></div>
+    <div class="scan-name" id="no-pin-title"></div>
+    <div class="scan-sub" id="no-pin-text"></div>
+    <div class="scan-actions"><button class="pill-btn" onclick="$('no-pin').hidden = true">Close</button></div>
+  </div>
+</div>
+
 <!-- hls.js plays Verkada's HLS stream in Chrome/Firefox (Safari can play it natively). -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.6.16/hls.min.js"></script>
 
@@ -426,6 +501,11 @@ function esc(s) {
 function clock(t) { return new Date(t * 1000).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}); }
 function day(t) { return new Date(t * 1000).toLocaleDateString([], {weekday: "short", month: "short", day: "numeric"}); }
 function amPm(t) { return new Date(t * 1000).getHours() < 12 ? "AM" : "PM"; }
+// AM/PM as sun + "AM" or moon + "PM", so the day's two runs are easy to tell apart.
+function amPmTag(t) {
+  const am = amPm(t) === "AM";
+  return `<span class="ampm">${icon(am ? "sun" : "moon", 15)}${am ? "AM" : "PM"}</span>`;
+}
 function ago(t) {
   const s = Math.max(0, Math.floor(Date.now() / 1000 - t));
   if (s < 60) return "just now";
@@ -458,23 +538,28 @@ const STATUS = {
   left_on_bus: ["Never tapped off", "red"],
   wrong_bus:   ["Wrong bus", "amber"],
   rejected:    ["Rejected scan", "amber"],
+  no_route:    ["Scan, no route running", "amber"],
+  transferred: ["Transferred", "gray"],    // the route moved to another bus with them aboard
 };
-const FLAGGED = ["left_on_bus", "wrong_bus", "rejected"];
+const FLAGGED = ["left_on_bus", "wrong_bus", "rejected", "no_route"];
 
 // override: "driver" / "manager" if a person set this by hand -> "● Dropped off [Driver override]"
 function status(name, override = null) {
   const [label, color] = STATUS[name];
   return `<span class="status"><span class="dot ${color}"></span>${label}${overrideTag(override)}</span>`;
 }
-// "● En route since 3:05 PM" / "● Route ended 4:02 PM" / "● No route yet"
+// "● Route 12 · En route since 3:05 PM" / "● Route 12 ended 4:02 PM" /
+// "● Route 12 moved to Bus 4 at 4:02 PM" / "● No route yet"
 // pulse: make the green dot gently blink (used on the overview).
 function routeStatus(route, pulse = false) {
   if (!route) return `<span class="status muted"><span class="dot gray"></span>No route yet</span>`;
-  if (route.ended_at !== null) return `<span class="status"><span class="dot gray"></span>Route ended ${clock(route.ended_at)}</span>`;
+  const name = esc(route.name || "Route");
+  if (route.transferred_to) return `<span class="status"><span class="dot gray"></span>${name} moved to ${esc(route.transferred_to)} at ${clock(route.ended_at)}</span>`;
+  if (route.ended_at !== null) return `<span class="status"><span class="dot gray"></span>${name} ended ${clock(route.ended_at)}</span>`;
   // The page redraws every 2 s, which would restart the blink. Starting the
   // animation at "where it would be now" keeps it smooth across redraws.
   const phase = pulse ? ` pulse" style="animation-delay:-${(Date.now() % 1600) / 1000}s` : "";
-  return `<span class="status"><span class="dot green${phase}"></span>En route since ${clock(route.started_at)}</span>`;
+  return `<span class="status"><span class="dot green${phase}"></span>${name} · En route since ${clock(route.started_at)}</span>`;
 }
 // Fleet page box: colored round icon, then the number, then the label under it.
 // color: "green" / "gray" / "red" / "amber" (the .event-icon colors).
@@ -509,7 +594,7 @@ function backButton(hash, title) {
 function clipTitle(name, event, bus, when) { return {name, event, bus, when}; }
 const CLIP_EVENTS = {
   boarded:  ["Boarded", "green"],
-  got_off:  ["Got off", "green"],
+  got_off:  ["Dropped off", "green"],
   rejected: ["Rejected", "red"],
   // the moment the driver pressed a button on the driver page
   driver_board:   ["Boarded by driver", "amber"],
@@ -590,9 +675,10 @@ function boardingCell(b) {
 function issuePreview(issues, max = 5) {
   // Same icon and color as the bus page: card problems amber, rider problems red.
   const rows = issues.slice(0, max).map(i => {
-    const isCard = i.title.toLowerCase().includes("card");
+    const isCard = i.title.toLowerCase().includes("card") || i.title === "No route running";
+    const iconName = isCard ? "card" : i.title === "Wrong bus" ? "busoff" : i.title === "Never tapped off" ? "usersearch" : "warn";
     const inner = `
-      <span class="preview-icon ${isCard ? "amber" : "red"}">${icon(isCard ? "card" : "warn", 16)}</span>
+      <span class="preview-icon ${isCard ? "amber" : "red"}">${icon(iconName, 16)}</span>
       <div class="preview-text"><div class="strong">${esc(i.title)}</div>
         <div class="sub">${esc(i.who)}${i.bus ? " · " + esc(i.bus) : ""}</div></div>
       <span class="sub">${clock(i.time)}</span>`;
@@ -695,24 +781,37 @@ async function showBus(doorId) {
         clipBtn + `<button class="pill-btn small" data-key="${esc(key)}" onclick="resolveIssue(this.dataset.key)">${button}</button>`));
     }
   }
-  const neverOff = (s, title) => issue(`never_off:${s.user_id}`, "red", "warn", "Never tapped off",
+  const neverOff = (s, title) => issue(`never_off:${s.user_id}`, "red", "usersearch", "Never tapped off",
     `${studentLink(s.user_id, s.name)} <span class="muted">was still on the bus when the route ended. Check the bus.</span>`,
     s.on_at, viewClip(s.on_camera, s.on_at, title), "Mark as dropped off", "Marked dropped off");
   for (const s of m.on_bus) {
     const st = s.wrong_bus ? "wrong_bus" : ended ? "left_on_bus" : "aboard";
     const title = clipTitle(s.name, "boarded", m.name, clock(s.on_at));
-    const sub = `On at ${clock(s.on_at)}` + (s.wrong_bus ? " · not on this bus's roster" : "");
+    const sub = `On at ${clock(s.on_at)}` + (s.wrong_bus ? " · not on this route" : "");
     aboard.push(personRow(s.user_id, s.name, sub, st, clip(s.on_camera, s.on_at, title),
                           s.on_override || s.last_override ? "driver" : null));
     if (s.wrong_bus) {
-      issue(`wrong_bus:${s.user_id}`, "red", "warn", "Wrong bus",
-        `${studentLink(s.user_id, s.name)} <span class="muted">${ended ? "was still aboard at the end, and is" : "is aboard but"} not on this bus's roster</span>`,
+      issue(`wrong_bus:${s.user_id}`, "red", "busoff", "Wrong bus",
+        `${studentLink(s.user_id, s.name)} <span class="muted">${ended ? "was still aboard at the end, and is" : "is aboard but"} not on ${esc(m.route.name || "this route")}</span>`,
         s.on_at, viewClip(s.on_camera, s.on_at, title));
     } else if (ended) {
       neverOff(s, title);
     }
   }
   for (const s of m.off_bus) {
+    if (s.transferred_at) {
+      // Still aboard when the route moved to another bus. They tap on again there.
+      const title = clipTitle(s.name, "boarded", m.name, clock(s.on_at));
+      off.push(personRow(s.user_id, s.name,
+        `On at ${clock(s.on_at)} · moved to ${esc(m.route.transferred_to)} at ${clock(s.transferred_at)}`,
+        "transferred", clip(s.on_camera, s.on_at, title)));
+      if (s.wrong_bus) {
+        issue(`wrong_bus:${s.user_id}`, "red", "busoff", "Wrong bus",
+          `${studentLink(s.user_id, s.name)} <span class="muted">rode this bus but is not on ${esc(m.route.name || "this route")}</span>`,
+          s.on_at, viewClip(s.on_camera, s.on_at, title));
+      }
+      continue;
+    }
     if (s.marked_off) {
       // Never tapped off; someone pressed "Mark as dropped off". Clip is the boarding scan.
       const title = clipTitle(s.name, "boarded", m.name, clock(s.on_at));
@@ -727,21 +826,25 @@ async function showBus(doorId) {
       s.wrong_bus ? "wrong_bus" : "dropped_off", clip(s.last_camera, s.last_tap, title),
       s.on_override || s.last_override ? "driver" : null));
     if (s.wrong_bus) {
-      issue(`wrong_bus:${s.user_id}`, "red", "warn", "Wrong bus",
-        `${studentLink(s.user_id, s.name)} <span class="muted">rode this bus but is not on its roster</span>`,
+      issue(`wrong_bus:${s.user_id}`, "red", "busoff", "Wrong bus",
+        `${studentLink(s.user_id, s.name)} <span class="muted">rode this bus but is not on ${esc(m.route.name || "this route")}</span>`,
         s.on_at, viewClip(s.on_camera, s.on_at, clipTitle(s.name, "boarded", m.name, clock(s.on_at))));
     }
   }
   for (const s of m.not_boarded) {
-    waiting.push(personRow(s.user_id, s.name, m.route ? "No scan recorded" : "On this bus's roster",
+    waiting.push(personRow(s.user_id, s.name, m.route ? "No scan recorded" : "On this route",
       ended ? "no_show" : "not_boarded", ""));   // no scan, no clip: status goes all the way right
   }
   // Rejected scans (newest first from the server).
   for (const a of m.alerts) {
     const who = a.user_id ? a.name : "Unknown card";
     const clipBtn = viewClip(a.camera_id, a.time, clipTitle(who, "rejected", m.name, clock(a.time)));
-    if (a.user_id) {
-      const where = a.assigned.length ? `assigned to ${esc(a.assigned.join(", "))}` : "not assigned to any bus";
+    if (a.no_route) {
+      issue(`alert:${a.event_id}`, "amber", "card", "No route running",
+        `${a.user_id ? studentLink(a.user_id, a.name) : "<b>Unknown card</b>"} <span class="muted">scanned before a driver started a route on this bus</span>`,
+        a.time, clipBtn);
+    } else if (a.user_id) {
+      const where = a.assigned.length ? `on ${esc(a.assigned.join(", "))}` : "not on any route";
       issue(`alert:${a.event_id}`, "amber", "card", "Card rejected",
         `${studentLink(a.user_id, a.name)} <span class="muted">scanned here, ${where}</span>`, a.time, clipBtn);
     } else {
@@ -792,6 +895,29 @@ async function showBus(doorId) {
       </div>
     </section>`;
 
+  // Not en route: a route picker next to "Start route", for when the driver forgot
+  // their card. Normally the driver's card tap starts the route.
+  let startControls = "";
+  if (!enRoute) {
+    const routes = (await getJSON("/routes")) || [];
+    if (!routes.some(r => r.route_id === routePick)) routePick = (routes[0] || {}).route_id || "";
+    const picked = routes.find(r => r.route_id === routePick) || {};
+    startControls = routes.length ? `
+      <div class="route-pick ${routeMenuOpen ? "open" : ""}" id="route-pick">
+        <button class="pill-btn" title="Route to start on this bus" onclick="toggleRouteMenu()">
+          <span class="label">${esc(picked.name || "Pick a route")}</span>${icon("chev", 16)}</button>
+        <div class="dropdown" ${routeMenuOpen ? "" : "hidden"}>
+          ${routes.map(r => `<a class="${r.route_id === routePick ? "selected" : ""}"
+              onclick="pickRoute('${esc(r.route_id)}')">
+            <span class="tick">${r.route_id === routePick ? icon("check", 18) : ""}</span>
+            <span>${esc(r.name)}${r.running_on ? `<div class="sub">Running on ${esc(r.running_on)}</div>` : ""}</span>
+          </a>`).join("")}
+        </div>
+      </div>
+      <button class="pill-btn primary" onclick="routeAction('start')">Start route</button>`
+      : `<span class="muted">No routes. Press Refresh roster.</span>`;
+  }
+
   const group = (iconName, label, rows) => rows.length
     ? `<div class="group-box"><div class="group">${icon(iconName, 16)}${label}<span class="count">${rows.length}</span></div>${rows.join("")}</div>` : "";
 
@@ -803,14 +929,13 @@ async function showBus(doorId) {
         <div class="head-title">${esc(m.name)}</div>
         <div class="status-line">
           ${routeStatus(m.route)}
+          ${m.route && m.route.driver ? `<span class="divider"></span><span class="muted">Driver ${esc(m.route.driver)}</span>` : ""}
           ${m.route ? `<span class="divider"></span><span class="muted">${lastScan}</span>` : ""}
-          <span class="divider"></span><span class="muted">${m.roster.length} on roster</span>
+          ${m.route ? `<span class="divider"></span><span class="muted">${m.roster.length} on route</span>` : ""}
         </div>
       </div>
       <div class="head-actions">
-        ${enRoute
-          ? `<button class="pill-btn" onclick="routeAction('end')">End route</button>`
-          : `<button class="pill-btn primary" onclick="routeAction('start')">Start route</button>`}
+        ${enRoute ? `<button class="pill-btn" onclick="routeAction('end')">End route</button>` : startControls}
       </div>
     </section>
     ${progress}
@@ -828,13 +953,31 @@ async function showBus(doorId) {
     </section>`;
 }
 
+let routePick = "";   // the route picked next to "Start route" (kept across redraws)
+let routeMenuOpen = false;
+
+function toggleRouteMenu() { routeMenuOpen = !routeMenuOpen; refresh(); }
+function pickRoute(routeId) { routePick = routeId; routeMenuOpen = false; refresh(); }
+
+// Click anywhere outside the picker closes its menu.
+document.addEventListener("click", e => {
+  if (routeMenuOpen && !e.target.closest("#route-pick")) { routeMenuOpen = false; refresh(); }
+});
+
 async function routeAction(action) {
   const doorId = location.hash.slice("#bus/".length);
-  await fetch(`/bus/${doorId}/route/${action}`, { method: "POST" });
+  const r = await fetch(`/bus/${doorId}/route/${action}`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ route_id: routePick }),
+  });
+  if (!r.ok) alert((await r.json()).error);
   refresh();
 }
 
 // ----------------------------------------------------- page: student ----
+
+// "Route 12 · Bus 3" for a history row; just the bus for routes from before routes existed.
+function routeBus(r) { return r.route_name ? `${r.route_name} · ${r.bus_name}` : r.bus_name; }
 
 async function showStudent(userId) {
   const s = await getJSON(`/student/${encodeURIComponent(userId)}`);
@@ -843,7 +986,7 @@ async function showStudent(userId) {
   // Where they are right now: first row of `now` (server puts "aboard" first).
   const now = s.now[0];
   const nowText = now
-    ? `${status(now.status)}<span class="muted">${esc(now.bus_name)}${now.on ? " since " + clock(now.on) : ""}</span>`
+    ? `${status(now.status)}<span class="muted">${esc(routeBus(now))}${now.on ? " since " + clock(now.on) : ""}</span>`
     : `<span class="status muted"><span class="dot gray"></span>Not on an active route</span>`;
 
   const rides = s.history.filter(r => r.on && r.status !== "rejected").length;
@@ -853,8 +996,8 @@ async function showStudent(userId) {
   const rows = s.history.map(r => `
     <tr class="link" onclick="location.hash='bus/${encodeURIComponent(r.door_id)}'">
       <td>${day(r.route_started)}</td>
-      <td><div class="cell"><img class="bus-badge small" src="/bus.png" alt="">${esc(r.bus_name)}</div></td>
-      <td>${amPm(r.route_started)}</td>
+      <td><div class="cell"><img class="bus-badge small" src="/bus.png" alt="">${esc(routeBus(r))}</div></td>
+      <td>${amPmTag(r.route_started)}</td>
       <td class="num">${r.on ? clock(r.on) + clip(r.on_camera, r.on,
         clipTitle(s.name, r.status === "rejected" ? "rejected" : "boarded", r.bus_name, `${day(r.on)} ${clock(r.on)}`)) : "—"}</td>
       <td class="num">${r.off ? clock(r.off) + clip(r.off_camera, r.off,
@@ -871,7 +1014,7 @@ async function showStudent(userId) {
         <div class="status-line">
           ${nowText}
           <span class="divider"></span>
-          <span class="muted">${s.buses.length ? "Assigned to " + esc(s.buses.join(", ")) : "Not assigned to a bus"}</span>
+          <span class="muted">${s.routes.length ? "On " + esc(s.routes.join(", ")) : "Not on a route"}</span>
         </div>
       </div>
     </section>
@@ -884,7 +1027,7 @@ async function showStudent(userId) {
     <section class="panel">
       <div class="panel-head"><h2>Ridership history</h2><span class="count">${s.history.length}</span>
         <span class="hint">Newest first · click a row for that bus</span></div>
-      ${rows ? `<table><thead><tr><th>Date</th><th>Bus</th><th>Route</th><th>On</th><th>Off</th><th>Status</th></tr></thead>
+      ${rows ? `<table><thead><tr><th>Date</th><th>Route · bus</th><th>AM/PM</th><th>On</th><th>Off</th><th>Status</th></tr></thead>
                <tbody>${rows}</tbody></table>`
              : `<div class="empty-state">No rides recorded yet.</div>`}
     </section>`;
@@ -892,7 +1035,7 @@ async function showStudent(userId) {
 
 // ---------------------------------------------------- page: students ----
 
-let students = [];   // [{user_id, name, buses}], kept fresh by refresh()
+let students = [];   // [{user_id, name, routes}], kept fresh by refresh()
 
 function matching(query) {
   const q = query.trim().toLowerCase();
@@ -904,14 +1047,135 @@ function showStudents() {
   const rows = list.map(s => `
     <tr class="link" onclick="location.hash='student/${encodeURIComponent(s.user_id)}'">
       <td><div class="cell">${avatar(s.user_id, s.name, "small")}<span class="strong">${esc(s.name)}</span></div></td>
-      <td>${s.buses.length ? esc(s.buses.join(", ")) : `<span class="muted">Not assigned</span>`}</td>
+      <td>${s.routes.length ? esc(s.routes.join(", ")) : `<span class="muted">No route</span>`}</td>
     </tr>`).join("");
   $("page").innerHTML = `
     <section class="panel">
       <div class="panel-head"><h2>Students</h2><span class="count">${list.length} of ${students.length}</span>
         <span class="hint">Type in the search bar to filter</span></div>
-      ${rows ? `<table><thead><tr><th>Student</th><th>Assigned bus</th></tr></thead><tbody>${rows}</tbody></table>`
+      ${rows ? `<table><thead><tr><th>Student</th><th>Route</th></tr></thead><tbody>${rows}</tbody></table>`
              : `<div class="empty-state">No students match.</div>`}
+    </section>`;
+}
+
+// ----------------------------------------------------- page: drivers ----
+
+// Green blinking "● <text>" for something happening now. Same redraw trick as routeStatus.
+function liveStatus(text) {
+  return `<span class="status"><span class="dot green pulse" style="animation-delay:-${(Date.now() % 1600) / 1000}s"></span>${text}</span>`;
+}
+
+async function showDrivers() {
+  const drivers = (await getJSON("/drivers")) || [];
+  const rows = drivers.map(d => {
+    const r = d.last_run;
+    const last = !r ? `<span class="muted">Never</span>`
+      : r.ended_at === null ? liveStatus(`Driving now · ${esc(r.bus_name)}`)
+      : `${day(r.started_at)} · ${amPmTag(r.started_at)} <span class="muted">· ${esc(r.bus_name)}</span>`;
+    return `
+    <tr class="link" onclick="location.hash='driver/${encodeURIComponent(d.user_id)}'">
+      <td><div class="cell">${avatar(d.user_id, d.name, "small")}<span class="strong">${esc(d.name)}</span></div></td>
+      <td>${d.route_name ? esc(d.route_name) : `<span class="muted">No route</span>`}</td>
+      <td>${last}</td>
+    </tr>`;
+  }).join("");
+  $("page").innerHTML = `
+    <section class="panel">
+      <div class="panel-head"><h2>Drivers</h2><span class="count">${drivers.length}</span>
+        <span class="hint">Click a driver for their routes</span></div>
+      ${rows ? `<table><thead><tr><th>Driver</th><th>Route</th><th>Last drove</th></tr></thead><tbody>${rows}</tbody></table>`
+             : `<div class="empty-state">No drivers. Press Refresh roster.</div>`}
+    </section>`;
+}
+
+// Issue types on a run, in the order shown: [label, icon, color]. Same icons as Needs attention.
+const ISSUE_KINDS = {
+  wrong_bus: ["Wrong bus", "busoff", "red"],
+  card:      ["Rejected card", "card", "amber"],   // rejected or unknown card
+  never_off: ["Never tapped off", "usersearch", "red"],
+};
+const openRuns = new Set();   // runs expanded on the driver page (kept across redraws)
+function toggleRun(key) { openRuns.has(key) ? openRuns.delete(key) : openRuns.add(key); refresh(); }
+
+// "2 Wrong bus · 1 resolved", one line per type. Colored while any is still open.
+function issueCounts(issues) {
+  if (!issues.length) return `<span class="attn green">${icon("check", 18)}<span class="attn-text">None</span></span>`;
+  return `<div class="issue-counts">` + Object.entries(ISSUE_KINDS).map(([kind, [label, iconName, color]]) => {
+    const all = issues.filter(i => i.kind === kind);
+    if (!all.length) return "";
+    const done = all.filter(i => i.resolved_at).length;
+    return `<div class="attn ${done < all.length ? color : "muted"}">${icon(iconName, 16)}<span class="num">${all.length}</span>
+      <span class="attn-text">${label}${done ? ` · ${done} resolved` : ""}</span></div>`;
+  }).join("") + `</div>`;
+}
+
+// One issue in an expanded run, styled like a Needs attention row (gray once resolved).
+function runIssueRow(i, routeName) {
+  const [, iconName, color] = ISSUE_KINDS[i.kind];
+  const who = i.user_id ? studentLink(i.user_id, i.who) : "<b>Unknown card</b>";
+  const what = i.kind === "wrong_bus" ? `tried to ride this bus but is not on ${esc(routeName || "this route")}`
+    : i.kind === "never_off" ? "was still on the bus when the route ended"
+    : i.user_id ? "scan was rejected" : "is not linked to any student";
+  const end = i.resolved_at
+    ? `<span class="status"><span class="dot green"></span>Resolved ${day(i.resolved_at)} ${clock(i.resolved_at)}</span>`
+    : `<span class="status muted"><span class="dot ${color}"></span>Not resolved</span>`;
+  return eventRow(i.resolved_at ? "gray" : color, iconName, esc(i.title), `${who} <span class="muted">${what}</span>`, i.time, end);
+}
+
+async function showDriver(userId) {
+  const d = await getJSON(`/drivers/${encodeURIComponent(userId)}`);
+  if (!d) { location.hash = "drivers"; return; }
+
+  const now = d.runs.find(r => r.ended_at === null);
+  const last = d.runs[0];
+  const nowText = now ? liveStatus(`Driving ${esc(now.route_name || "a route")} on ${esc(now.bus_name)} since ${clock(now.started_at)}`)
+    : last ? `<span class="status muted"><span class="dot gray"></span><span>Last drove ${day(last.started_at)} · ${amPmTag(last.started_at)}</span></span>`
+    : `<span class="status muted"><span class="dot gray"></span>No routes driven yet</span>`;
+
+  const rows = d.runs.map(r => {
+    const key = `${r.door_id}:${r.started_at}`;
+    const running = r.ended_at === null;
+    const open = !running && openRuns.has(key);
+    const end = running ? liveStatus("En route")
+      : r.transferred_to ? `${clock(r.ended_at)}<div class="sub">Transferred to ${esc(r.transferred_to)}</div>`
+      : clock(r.ended_at);
+    const click = running ? `location.hash='bus/${encodeURIComponent(r.door_id)}'` : "toggleRun(this.dataset.run)";
+    const detail = !open ? "" : `<tr class="run-detail"><td colspan="8">
+        ${r.issues.length ? r.issues.map(i => runIssueRow(i, r.route_name)).join("")
+          : eventRow("green", "check", "All clear", `<span class="muted">No issues on this route.</span>`, null, "")}
+      </td></tr>`;
+    return `
+    <tr class="link ${open ? "open" : ""}" data-run="${esc(key)}" onclick="${click}">
+      <td>${day(r.started_at)}</td>
+      <td>${amPmTag(r.started_at)}</td>
+      <td><div class="cell"><img class="bus-badge small" src="/bus.png" alt="">${esc(routeBus(r))}</div></td>
+      <td class="num">${clock(r.started_at)}</td>
+      <td class="num">${end}</td>
+      <td class="num">${r.riders}</td>
+      <td>${issueCounts(r.issues)}</td>
+      <td class="run-chev" title="${running ? "Open this bus" : "Show issues"}">${icon("chev", 16)}</td>
+    </tr>${detail}`;
+  }).join("");
+
+  $("page").innerHTML = `
+    <section class="panel head-panel">
+      ${backButton("#drivers", "All drivers")}
+      ${avatar(d.user_id, d.name, "big")}
+      <div class="head-text">
+        <div class="head-title">${esc(d.name)}</div>
+        <div class="status-line">
+          ${nowText}
+          <span class="divider"></span>
+          <span class="muted">${d.route_name ? "Drives " + esc(d.route_name) : "No route assigned"}</span>
+        </div>
+      </div>
+    </section>
+    <section class="panel runs-panel">
+      <div class="panel-head"><h2>Routes driven</h2><span class="count">${d.runs.length}</span>
+        <span class="hint">Newest first · click a running route for its bus, any other for its issues</span></div>
+      ${rows ? `<table class="runs"><thead><tr><th>Date</th><th>AM/PM</th><th>Route · bus</th><th>Start</th><th>End</th>
+                 <th>Riders</th><th>Issues</th><th></th></tr></thead><tbody>${rows}</tbody></table>`
+             : `<div class="empty-state">No routes driven yet. A route counts here when this driver's card starts it.</div>`}
     </section>`;
 }
 
@@ -930,7 +1194,7 @@ function drawSearchResults() {
         <a href="#student/${encodeURIComponent(s.user_id)}" class="${i === searchPick ? "active" : ""}"
            onmousedown="event.preventDefault(); openStudent('${encodeURIComponent(s.user_id)}')">
           ${avatar(s.user_id, s.name, "small")}
-          <div><div>${esc(s.name)}</div><div class="sub">${esc(s.buses.join(", ") || "Not assigned")}</div></div>
+          <div><div>${esc(s.name)}</div><div class="sub">${esc(s.routes.join(", ") || "No route")}</div></div>
         </a>`).join("")
     : `<div class="empty sub">No students match “${esc(query)}”</div>`;
   box.hidden = false;
@@ -1053,7 +1317,9 @@ document.addEventListener("click", e => {
   openClip(link.dataset.camera, Number(link.dataset.at), JSON.parse(link.dataset.title));
 }, true);
 
-document.addEventListener("keydown", e => { if (e.key === "Escape") { closeClip(); closeCard(); } });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { closeClip(); closeCard(); if (routeMenuOpen) { routeMenuOpen = false; refresh(); } }
+});
 
 // ------------------------------------------------- unknown card pop-up ----
 // Click the card number (shown on hover) for the full number.
@@ -1077,24 +1343,51 @@ async function refreshRoster() {
   const r = await fetch("/roster/refresh", { method: "POST" });
   const body = await r.json();
   $("roster-status").textContent = !r.ok ? `Failed: ${body.error}`
-    : body.photo_error ? `Loaded ${body.buses} doors from Command · photos failed: ${body.photo_error}`
-    : `Loaded ${body.buses} doors and ${body.photos} photos from Command`;
+    : body.photo_error ? `Loaded ${body.buses} buses, ${body.routes} routes, ${body.drivers} drivers · photos failed: ${body.photo_error}`
+    : `Loaded ${body.buses} buses, ${body.routes} routes, ${body.drivers} drivers and ${body.photos} photos from Command`;
+  if (r.ok) showNoPin(body.no_pin);
   await loadPhotos();
   refresh();
+}
+
+// ------------------------------------------------ drivers with no PIN ----
+
+function showNoPin(names) {
+  if (!names || !names.length) return;
+  const n = names.length;
+  $("no-pin-title").textContent = n === 1 ? "1 driver can't sign in" : `${n} drivers can't sign in`;
+  // The Entry Code field is easy to miss in Command, so spell out where it is.
+  $("no-pin-text").innerHTML =
+    `No PIN, so they can't sign in to the driver portal: <b>${esc(names.join(", "))}</b>.<br><br>` +
+    `In Command, open <b>Access › Access Users and Groups</b>, click the driver, ` +
+    `and add an <b>Entry Code</b> under <b>Profile</b>. Then Refresh roster.`;
+  $("no-pin").hidden = false;
+}
+
+// Once per browser tab: sessionStorage is forgotten when the tab closes.
+let noPinShown = false;
+try { noPinShown = sessionStorage.getItem("noPinShown") === "1"; } catch {}
+if (!noPinShown) {
+  getJSON("/roster/no-pin").then(body => body && showNoPin(body.names));
+  try { sessionStorage.setItem("noPinShown", "1"); } catch {}
 }
 
 // ------------------------------------------------------ refresh loop ----
 // The page is picked from the part of the URL after "#":
 //   ""  buses overview  ·  "bus/<door_id>"  ·  "students"  ·  "student/<user_id>"
+//   "drivers"  ·  "driver/<user_id>"
 
 async function refresh() {
   const hash = decodeURIComponent(location.hash.slice(1));
-  const onBuses = hash === "" || hash.startsWith("bus/");
-  for (const id of ["tab-buses", "rail-buses"]) $(id).className = onBuses ? "active" : "";
-  for (const id of ["tab-students", "rail-students"]) $(id).className = onBuses ? "" : "active";
+  const tab = hash.startsWith("student") ? "students" : hash.startsWith("driver") ? "drivers" : "buses";
+  for (const name of ["buses", "students", "drivers"]) {
+    $("tab-" + name).className = $("rail-" + name).className = tab === name ? "active" : "";
+  }
 
   if (hash.startsWith("bus/")) return showBus(hash.slice(4));
   if (hash.startsWith("student/")) return showStudent(hash.slice(8));
+  if (hash.startsWith("driver/")) return showDriver(hash.slice(7));
+  if (hash === "drivers") return showDrivers();
   if (hash === "students") {
     students = (await getJSON("/students")) || [];
     return showStudents();
@@ -1102,12 +1395,13 @@ async function refresh() {
   return showOverview();
 }
 
-window.onhashchange = () => { window.scrollTo(0, 0); droppedOpen = false; refresh(); };
+window.onhashchange = () => { window.scrollTo(0, 0); droppedOpen = false; openRuns.clear(); refresh(); };
 loadPhotos().then(refresh);
 // Skip a redraw while the mouse is on a bar or an issue preview, so the
 // hover label doesn't blink away every 2 s.
 setInterval(() => {
-  if (!document.querySelector(".bar:hover, .attn-wrap:hover, .has-preview:hover, .event:has(.card-peek-wrap):hover")) refresh();
+  // ...and while the route picker is open, so it doesn't snap shut.
+  if (!document.querySelector(".bar:hover, .attn-wrap:hover, .has-preview:hover, .event:has(.card-peek-wrap):hover") && !routeMenuOpen) refresh();
 }, 2000);
 </script>
 </body>

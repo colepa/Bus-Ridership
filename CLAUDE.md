@@ -66,7 +66,7 @@ and card numbers from the test org and stays out of git.
   Read before touching the webhook.
 
 
-## Status (2026-10-14)
+## Status (2026-11-24)
 
 MVP scope 1–4 built and working against the real AC12. Pushed to
 github.com/colepa/Bus-Ridership.
@@ -83,7 +83,9 @@ github.com/colepa/Bus-Ridership.
   `/driver/...` endpoints (+ `/photo`), so a sign-in can split roles later.
 - `fake_tap.py` — signed fake taps (`--door`, `--type`, `unknown` user)
 - `simulate.py` — plays out a route (`board` / `dropoff`) with fake taps
-- `fake_buses.json` — buses 3–5 (`fake-bus-3/4/5`), made up, not in Command; loaded at startup.
+- `fake_buses.json` — `{"buses", "routes", "drivers"}`: buses 3–5 (`fake-bus-3/4/5`),
+  Routes 3–5 (`fake-route-N`, the old bus rosters), drivers `fake-driver-3/4/5`.
+  Made up, not in Command; loaded at startup, kept on "Refresh roster".
   Bus 5 was the old fake Bus 2 (renamed 2026-10-21).
 - `seed_users.py` — adds test users to a real bus's group in Command: Bus 1 =
   49 `busdemo-`, Bus 2 = 45 `busdemo2-` (`--bus 2`; `--delete` removes them).
@@ -96,12 +98,38 @@ github.com/colepa/Bus-Ridership.
   compliance risk). Taps stored by `event_id`; on/off recomputed from sorted
   taps each time; 3 s debounce for testing (30 s planned for real use).
 - Only `door_keycard_entered_accepted` boards. `door_unlocked`/`door_locked`
-  ignored. `door_keycard_entered_rejected` → alert (unknown card, or known
-  student not assigned to this bus), never counted as boarding.
-- Roster = users with access to the door in Command (access levels →
-  groups → users). Schedules ignored. Fetched only on "Refresh roster".
-- Routes started/ended by hand per bus. Starting a route moves the previous
-  one (with a roster snapshot) into `state["past_routes"]`, then clears it.
+  ignored. `door_keycard_entered_rejected` → alert (now almost always an
+  unknown card, see Routes), never counted as boarding.
+- Routes (2026-11-24): students belong to a route, not a bus, so a route can
+  run on any bus (breakdowns, driver swaps). In Command: one access group per
+  route named `Route ...` (students + its driver), one `Bus Drivers` group,
+  and every route group + Bus Drivers can open **every** bus door. So Command
+  accepts any student on any bus; the app decides wrong bus (student not on
+  the roster of the route running on that bus). Chosen over swapping access
+  levels by API, which needs signal on the bus at route start. Wrong-bus
+  alerts still need signal to reach the iPad; offline = late, not lost
+  (buffering not yet verified).
+  "Refresh roster" → `state["routes"]` / `state["drivers"]`
+  (`verkada_api.fetch_command`; group list endpoint field names not yet
+  verified live). A running route's roster is copied to `bus["roster"]` at
+  start (and updated on refresh). Schedules ignored.
+- Driver card = route start/stop (`driver_tap` in app.py): nothing running →
+  start the driver's route on this bus; their route running here → end it;
+  another route running here → red "Route not started" on the iPad, nothing
+  changes. 10 s debounce + event_id check per driver. Driver taps are never
+  riders.
+- Breakdown: driver taps a different bus while their route still runs →
+  route ends on the old bus with `transferred_to`, anyone aboard shows
+  "Transferred" (not "never tapped off"), route starts fresh on the new bus;
+  students tap on again there. History shows two runs.
+- Any non-driver scan (accepted or rejected) with no route running is
+  ignored entirely (2026-11-25): no alert, nothing to resolve. Old
+  `no_route` alerts in saved history still display.
+- "Start route" by hand (forgotten card) = route picker on the manager page
+  and driver page (`POST .../route/start {"route_id"}`), same transfer
+  rules. Starting a route moves the previous one (with a roster snapshot)
+  into `state["past_routes"]`, then clears it. Parent texts say
+  "Route 12 (Bus 3)".
 - Student lookup (proposal priority 2): search bar + Students page; student
   page shows where they are now and every past route (rode, no show, wrong
   bus, rejected, never tapped off). No stop or video column yet — no GPS,
@@ -146,21 +174,43 @@ github.com/colepa/Bus-Ridership.
   (`{user_id: "+1..."}`, gitignored; only listed students get texts). Sent
   through Twilio's REST API with httpx, after the webhook replies (FastAPI
   BackgroundTasks). Debounced and retried taps don't text. `SMS_ENABLED=false`
-  in `.env` just prints the text. No Twilio account yet → plan is trial account,
-  texting only Cole's verified phone. Step 2 (not started): GIF of the clip by
-  MMS: wait ~60 s, ffmpeg the 10 s clip to a small GIF, serve it at a random
-  path over ngrok for Twilio to fetch, then delete it.
+  in `.env` just prints the text. Twilio approved 2026-11-23.
+- Parent video (2026-11-23, step 2; GIF → MP4 2026-11-30): text + clip go
+  out together as one MMS (`send_parent_text` in app.py). Sent as soon as
+  the footage exists (2026-11-30): `wait_for_footage` tries 8 s after the
+  clip ends, retries every 3 s until Verkada's playlist covers the clip end
+  (`playlist_end`), gives up at 60 s and uses what's there. ~11 s after the
+  tap in a simulated test; not yet timed on the real camera. Clip: 3 s before → 3 s after a real tap;
+  5 s before → 1 s after a driver Board/Unboard. Driver overrides text too,
+  with "(marked by the driver)". "Mark as dropped off" doesn't text.
+  Was a GIF (worked, 263–509 KB) but on iPhone + Verizon it arrived as a
+  tap-to-open "image_1.gif" file, so now an MP4: ffmpeg reads the same
+  trimmed playlist as the player → H.264, 480 px, 15 fps, no sound, capped
+  600 kbps (~100–450 KB) in `mms_clips/<random>.mp4` (gitignored), served at
+  `/mms/<name>.mp4` for Twilio to fetch via `PUBLIC_URL` (.env, the ngrok
+  URL), deleted 10 min after sending. Any failure (no camera, ffmpeg,
+  Verkada) → text goes alone. Needs ffmpeg on the Mac. GIF verified on real
+  footage + Twilio + phone 2026-11-30; MP4 tested on a fake clip only.
 - Driver portal (2026-11-05): one server, separate page (a second server
   would need a second ngrok tunnel and proxy everything; role separation is an
   auth job, later). Live updates by server-sent events (`/driver/<bus>/events`,
   `notify()` in app.py), not polling: instant, ~1 ngrok request per page load;
   30 s backup reload. Layout (simplified 2026-11-05): one page, no rail/tabs —
-  bus name + Live + headcount + route button, Issues, then every student A–Z
-  with a Board/Unboard button. Phone layout (≤700 px): two-line rows. Unknown
+  bus name + Live + headcount + route button, search box (same look as the
+  manager's, 2026-11-24; searches this bus's students only, picking one
+  scrolls to their row and outlines it for 3 s — no student page here),
+  Issues, then every student A–Z with a Board/Unboard button. Phone layout (≤700 px): two-line rows. Unknown
   cards show as "Unknown card" everywhere; on the manager page, hovering
   the row shows the number (cut to 16 chars), clicking the number opens a pop-up
-  with the full number + Copy. The driver page never shows the number. Each counted scan shows a big photo + name for 2.5 s;
-  rejected / wrong bus stay red until OK. Driver can Board / Unboard (en route
+  with the full number + Copy. The driver page never shows the number. Each counted scan shows a big photo + name for 3 s
+  with "On Route 12 ✓" ("Boarded" / "Dropped off"); wrong bus ("Not on
+  Route 5 · Belongs to Route 3"), rejected and no-route scans stay up, in the
+  same color as their Issues row (wrong bus red, card/no-route yellow), with
+  Close (hide; issue stays in the list) and Dismiss (resolve it, behind the
+  same confirm as the list). Driver card taps get a dark "Driver card" band
+  and a smaller photo (Started Route N, or why not). Driver tap-off = "Ended
+  Route N" plus every open issue listed in the pop-up, which stays until
+  Close; all clear = gone after 3 s. Driver can Board / Unboard (en route
   only) and Dismiss / Mark as dropped off, each behind a confirm. Board/Unboard
   = an extra tap `driver-<n>` with `"override": True` (skips debounce, so the
   toggle logic does the rest); Dismiss = same `resolved` key as Resolve. Every
@@ -169,9 +219,39 @@ github.com/colepa/Bus-Ridership.
   alert-like); a tiny outlined tag after the status,
   "Driver override" or "Manager override" (= someone pressed "Mark as dropped
   off" on the manager page), on passenger, student-history and Resolved rows.
-  A marked-off ride's Off column shows the time it was marked. `driver_log` still holds every action. Overrides don't text parents. Driver can Start/End route.
+  A marked-off ride's Off column shows the time it was marked. `driver_log` still holds every action. Board/Unboard texts parents (see Parent video). Driver can Start/End route.
   Not yet tested on the iPad over ngrok (check the ngrok warning page doesn't
   block the events stream).
+  Scan sounds (2026-12-01): each scan pop-up plays a Web Audio tone
+  (`SOUNDS` in driver.html, no files): ding = counted tap (incl. Board/Unboard),
+  low double = rejected/unknown card, high-low alarm ×3 = wrong bus / no
+  route, soft rise = any driver card tap. Silent until the page is touched
+  once (Safari rule). Not yet heard on the iPad.
+- Access over ngrok (2026-12-01): `mac_only` middleware in app.py. A request
+  with `X-Forwarded-For` (ngrok adds it; localhost doesn't) may only reach
+  `/webhook`, `/mms/...`, `/driver/login`, the driver page HTML (`/driver`,
+  `/driver/<door_id>`); `/driver/...` data, events, `/photo/...`, `/bus.png`
+  need a signed-in driver (401 otherwise); everything else 403. Keep uvicorn
+  on 127.0.0.1. Driver PIN = their Verkada Access PIN (`entry_code` from Get
+  Access User, verified 2026-12-01), stored as `state["drivers"][id]["pin"]`
+  on Refresh roster (fake drivers: `"pin"` in fake_buses.json, 3333/4444/5555).
+  Never in a response, log or print. Right PIN → random token cookie, kept
+  in `state["sessions"]` (survives restarts) until midnight or "Sign out"
+  (`/driver/logout`; button on the driver bus list only, and only when signed
+  in over ngrok); any driver, any
+  bus; 1 s pause on a wrong PIN, no lockout. Overrides/dismisses log
+  `by`/`by_name`; parent text says "(marked by <name>)". Manager page pops up
+  drivers with no PIN (first load per tab + after Refresh roster). Tests:
+  `bash tools/test_access.sh` with the server running.
+- Drivers page (2026-12-01): manager page `#drivers` / `#driver/<id>`
+  (rail wheel icon + tab), from `GET /drivers` and `/drivers/<id>` (not under
+  `/driver/`, so ngrok gets 403; no PIN in responses). A run belongs to a
+  driver only if their card started it (`driver_id`, stored on past_routes
+  from now on; older ones match by driver name); hand-started runs show on no
+  one's page. Issues per run = `run_issues` (list_flags with nothing
+  resolved, then marked resolved). AM/PM = start before/after noon. Running
+  row → bus page; others expand to their issues. `simulate.py history` now
+  sets each made-up route's driver (by name).
 - Backfill dropped from scope — testing is stationary with good connectivity.
 
 **How to run**
