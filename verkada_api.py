@@ -112,19 +112,22 @@ def fetch_command():
 
 
 def fetch_photos(user_ids):
-    """{user_id: image bytes} for each user who has a profile photo in Command.
-    Users without one get a 404 and are left out. One call per user."""
+    """Returns (photos, failed): photos = {user_id: image bytes} for each user who
+    has a profile photo in Command (no photo = 404, left out); failed = user_ids
+    whose request errored some other way. One user's error doesn't stop the rest.
+    One call per user."""
     token = get_token()
-    photos = {}
+    photos, failed = {}, []
     for user_id in user_ids:
         r = httpx.get(f"{BASE}/access/v1/access_users/user/profile_photo",
                       headers={"x-verkada-auth": token}, params={"user_id": user_id}, timeout=20)
         if r.status_code == 200:
             photos[user_id] = r.content
         elif r.status_code != 404:
-            raise RuntimeError(f"GET profile_photo -> HTTP {r.status_code}: {r.text[:300]}")
-    print(f"[photos] {len(photos)} of {len(user_ids)} users have a photo")
-    return photos
+            failed.append(user_id)
+            print(f"[photos] {user_id}: HTTP {r.status_code} {r.text[:200]}")
+    print(f"[photos] {len(photos)} of {len(user_ids)} users have a photo, {len(failed)} failed")
+    return photos, failed
 
 
 def footage_link(camera_id, timestamp):
@@ -133,6 +136,37 @@ def footage_link(camera_id, timestamp):
     token = get_token()
     return api_get(token, "/cameras/v1/footage/link",
                    {"camera_id": camera_id, "timestamp": timestamp})["url"]
+
+
+def helix_event_type(name, attributes):
+    """The event_type_uid of the Helix event type called `name`, creating it if
+    Command doesn't have one yet. attributes = ["student", "route", "bus"], all strings.
+    Needs Helix "Read/Write" permission on the API key.
+    Limits (docs): names unique per org, 10 types per org, 10 attributes per type,
+    20 characters per field."""
+    token = get_token()
+    found = api_get(token, "/cameras/v1/video_tagging/event_type")
+    # The list comes wrapped in a dict; take whichever list it holds.
+    types = found if isinstance(found, list) else next((v for v in found.values() if isinstance(v, list)), [])
+    for t in types:
+        if t.get("name") == name:
+            return t["event_type_uid"]
+    r = httpx.post(f"{BASE}/cameras/v1/video_tagging/event_type", headers={"x-verkada-auth": token},
+                   json={"name": name, "event_schema": {a: "string" for a in attributes}}, timeout=20)
+    if r.status_code != 200:
+        raise RuntimeError(f"create Helix type {name!r} -> HTTP {r.status_code}: {r.text[:300]}")
+    print(f"[helix] created event type {name!r}")
+    return r.json()["event_type_uid"]
+
+
+def post_helix_event(event_type_uid, camera_id, at, attributes):
+    """One Helix event on a camera's timeline at `at` (epoch seconds)."""
+    token = get_token()
+    r = httpx.post(f"{BASE}/cameras/v1/video_tagging/event", headers={"x-verkada-auth": token},
+                   json={"event_type_uid": event_type_uid, "camera_id": camera_id,
+                         "time_ms": int(at * 1000), "attributes": attributes}, timeout=20)
+    if r.status_code != 200:
+        raise RuntimeError(f"Helix event -> HTTP {r.status_code}: {r.text[:300]}")
 
 
 stream_jwt = {"jwt": None, "fetched_at": 0}   # reused across clips, see below

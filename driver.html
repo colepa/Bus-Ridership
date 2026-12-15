@@ -31,6 +31,11 @@
   /* top line: bus name ......... ● Live · 12 aboard   [End route] */
   .page-head { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; min-height: 48px; }
   .page-head h1 { font-size: 26px; font-weight: 700; margin: 0; flex: 1; min-width: 0; }
+  /* bus page: bus name with the route under it, big enough to read from the driver's seat */
+  .page-head .title { flex: 1; min-width: 0; }
+  .route-name { display: flex; align-items: center; gap: 8px; margin-top: 2px;
+                font-size: 22px; font-weight: 600; color: var(--text); }
+  .route-name.ended, .route-name.none { color: var(--muted); }
   .page-head .facts { display: flex; align-items: center; gap: 14px; }
   /* Sign out, bus list only: pinned to the screen's top right corner
      (env() keeps it clear of the status bar when opened from the Home Screen) */
@@ -46,11 +51,9 @@
   .pill-btn:active { background: var(--chip); }
   .pill-btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
   .pill-btn.primary:active { filter: brightness(.92); }
+  .pill-btn.gray { background: var(--chip); border-color: var(--chip); }   /* Cancel next to two blue answers */
   .pill-btn:disabled { opacity: .5; }
-  /* round back button, left of the bus name (same as the manager page's) */
-  .round-btn { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--outline);
-               background: var(--panel); color: inherit; display: grid; place-items: center; flex: none; }
-  .round-btn:active { background: var(--chip); }
+  .pill-btn[hidden] { display: none; }   /* else inline-flex wins and the empty 2nd answer shows */
 
   /* search box + dropdown: same as the manager page's, own line under the top line, 48 px for fingers */
   .search { position: relative; display: flex; align-items: center; gap: 10px; height: 48px; margin-bottom: 16px;
@@ -75,6 +78,9 @@
   .count { background: var(--chip); color: var(--muted); border-radius: 999px; padding: 1px 10px;
            font-size: 13px; font-weight: 600; }
   .empty-state { padding: 32px 24px; text-align: center; color: var(--muted); }
+  .empty-state.wait { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 56px 24px; font-size: 18px; }
+  .wait-hint { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 16px; }
+  .wait-title { font-size: 24px; font-weight: 700; color: var(--text); margin-top: 6px; }
 
   /* status = colored dot + text */
   .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; flex: none; }
@@ -124,7 +130,7 @@
   .student.amber { border-left-color: var(--amber); background: var(--amber-soft); }
   .student.amber .status { color: var(--amber); }
   .student.amber .avatar { box-shadow: 0 0 0 3px var(--amber); }
-  /* no show: a softer yellow than wrong bus, no tint or ring (it's common, not urgent) */
+  /* absent: a softer yellow than wrong bus, no tint or ring (it's common, not urgent) */
   .student.soft-amber { border-left-color: #f0d199; }
   .student.soft-amber .status { color: #c09040; }
   .dot.soft-amber { background: #e8c27a; }
@@ -188,10 +194,6 @@
   .sheet-actions { display: flex; gap: 12px; margin-top: 16px; width: 100%; }
   .sheet-actions .pill-btn { flex: 1; }
   /* route picker: one tall row per route, inside the same sheet */
-  .sheet-list { width: 100%; margin-top: 8px; max-height: 50vh; overflow-y: auto; text-align: left; }
-  .sheet-list[hidden] { display: none; }
-  .sheet-list .row { cursor: pointer; padding: 12px 8px; min-height: 64px; }
-  .sheet-list .row:active { background: var(--chip); }
 
   /* error message at the bottom */
   .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 60;
@@ -206,9 +208,11 @@
   @media (max-width: 700px) {
     body { font-size: 15px; }
     .content { padding: 12px 12px 32px; }
-    /* line 1: back + bus name; line 2: Live · count ...... route button */
+    /* line 1: bus name + route; line 2: Live · count ...... route button, Sign out */
     .page-head { flex-wrap: wrap; gap: 10px 12px; margin-bottom: 12px; }
-    .page-head h1 { font-size: 22px; flex: 1 1 calc(100% - 64px); }
+    .page-head h1 { font-size: 22px; }
+    .page-head .title { flex: 1 1 100%; }
+    .route-name { font-size: 19px; }
     .page-head .facts { order: 3; flex: 1; }
     .page-head > .pill-btn { order: 4; height: 44px; padding: 0 18px; }
     .panel-head { padding: 14px 16px 6px; }
@@ -250,8 +254,6 @@
     <rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
     <path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
-  <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M14.5 6l-6 6 6 6"/></symbol>
   <symbol id="i-wheel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
     <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M3 12h6.5M14.5 12H21M12 14.5V21"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
@@ -282,16 +284,16 @@
     <div id="confirm-top"></div>
     <h2 id="confirm-title"></h2>
     <div id="confirm-text" class="sub"></div>
-    <div id="confirm-list" class="sheet-list" hidden></div>
     <div class="sheet-actions">
-      <button class="pill-btn" onclick="closeConfirm()">Cancel</button>
+      <button class="pill-btn" id="confirm-cancel" onclick="closeConfirm()">Cancel</button>
+      <button class="pill-btn primary" id="confirm-alt" hidden></button>
       <button class="pill-btn primary" id="confirm-yes"></button>
     </div>
   </div>
 </div>
 
-<!-- PIN screen. Shown when the server answers 401: opened through ngrok and not
-     signed in (or it's past midnight). Never shown on the Mac itself. -->
+<!-- PIN screen. Shown when the server answers 401: not
+     signed in (or it's past midnight). On the Mac too since 2026-12-08. -->
 <div id="signin" class="overlay" hidden>
   <form class="scan-card blue" onsubmit="signIn(event)">
     <div class="icon-circle blue"><svg width="24" height="24"><use href="#i-wheel"/></svg></div>
@@ -336,12 +338,14 @@ async function api(url, data) {
   let body = null;
   try { body = await r.json(); } catch {}
   if (r.status === 401 && url !== "/driver/login") showSignIn();   // not signed in
+  // Another route's bus (old link, or someone else's route started here): back to their own.
+  if (r.status === 403 && body && body.error === "Not your bus") { location.replace("/driver"); return new Promise(() => {}); }
   if (!r.ok) throw new Error((body && body.error) || `Error ${r.status}`);
   return body;
 }
 
 // ------------------------------------------------------------ sign in ----
-// Only through ngrok: the server asks for the driver's PIN (401), we show the
+// iPad and Mac alike: the server asks for the driver's PIN (401), we show the
 // PIN screen, and a right PIN sets a cookie until midnight. Then start over.
 
 function signedOut() { return !$("signin").hidden; }
@@ -354,10 +358,11 @@ function showSignIn() {
   $("pin").focus();
 }
 
-// Sign out (only shown when signed in through ngrok): back to the PIN screen,
+// Sign out (shown whenever a driver is signed in): back to the PIN screen,
 // so the next driver on this iPad signs in as themselves.
 async function signOut() {
-  try { await api("/driver/logout", {}); } finally { location.reload(); }
+  // To /driver, so the next driver's PIN opens their own bus, not this one.
+  try { await api("/driver/logout", {}); } finally { location.href = "/driver"; }
 }
 
 async function signIn(e) {
@@ -397,21 +402,48 @@ function avatar(userId, name, size = "") {
 const doorId = decodeURIComponent(location.pathname.split("/")[2] || "");
 const busUrl = `/driver/${encodeURIComponent(doorId)}`;
 
-// ------------------------------------------- no bus in the URL: pick one ----
+// ------------------------------------- no bus in the URL: find theirs ----
+// Signed in: open the bus their route is running on. Not started yet: wait for
+// their card tap (pushed on /driver/mine/events), then open that bus.
+// On this Mac (nobody signed in): the bus picker.
 
+async function openMyBus() {
+  const { door_id, name } = await api("/driver/mine");
+  if (door_id) { location.replace(`/driver/${encodeURIComponent(door_id)}`); return; }
+  if (!name) { await showPicker(); return; }
+  if (!events) showWaiting(name);
+}
+
+function showWaiting(name) {
+  $("page").innerHTML = `
+    <header class="page-head has-sign-out"><h1>Hi, ${esc(name.split(" ")[0])}</h1></header>
+    <button class="pill-btn sign-out" onclick="signOut()" title="Signed in as ${esc(name)}">Sign out</button>
+    <section class="panel"><div class="empty-state wait">
+      <div class="icon-circle blue">${icon("wheel", 24)}</div>
+      <div class="wait-title">Tap your driver card on the bus</div>
+      <div>Your bus opens here as soon as you do.</div>
+      <div class="wait-hint">Forgot your card? Radio dispatch to start your route.</div>
+    </div></section>`;
+  events = new EventSource("/driver/mine/events");
+  events.onopen = () => openMyBus().catch(() => {});   // the tap may have come while we were away
+  events.onmessage = e => {
+    const msg = JSON.parse(e.data);
+    if (msg.kind === "route_started") location.replace(`/driver/${encodeURIComponent(msg.door_id)}`);
+  };
+}
+
+// ------------------------------------------------------- pick a bus ----
+
+// Not used anymore: every driver signs in and goes straight to their own bus (openMyBus); /driver/buses answers 403.
 async function showPicker() {
-  const { buses, signed_in_as } = await api("/driver/buses");
-  // Sign out lives here only (signed in through ngrok; never on this Mac).
-  const signOutBtn = signed_in_as
-    ? `<button class="pill-btn sign-out" onclick="signOut()" title="Signed in as ${esc(signed_in_as)}">Sign out</button>` : "";
+  const { buses } = await api("/driver/buses");
   const rows = buses.map(b => `
     <div class="row" onclick="location.href='/driver/${encodeURIComponent(b.door_id)}'" style="cursor:pointer">
       <img class="bus-pic" src="/bus.png" alt="">
       <div class="who title">${esc(b.name)}</div>
     </div>`).join("");
   $("page").innerHTML = `
-    <header class="page-head ${signed_in_as ? "has-sign-out" : ""}"><h1>Which bus are you driving?</h1></header>
-    ${signOutBtn}
+    <header class="page-head"><h1>Which bus are you driving?</h1></header>
     <section class="panel">${rows || `<div class="empty-state">No buses yet.</div>`}</section>`;
 }
 
@@ -437,7 +469,7 @@ const ISSUES = {
   "Card rejected":     ["amber", "card", "scanned a card that isn't allowed on this bus"],
   "Unrecognized card": ["amber", "card", "isn't linked to any student"],
   "No route running":  ["amber", "card", "scanned before a route was started"],
-  "Wrong bus":         ["red", "busoff", "is not on this route"],
+  "Wrong bus":         ["amber", "busoff", "is not on this route"],
   "Never tapped off":  ["red", "usersearch", "was still aboard when the route ended"],
 };
 
@@ -446,21 +478,20 @@ function draw() {
   const ended = m.route && m.route.ended_at !== null;
   const nAboard = m.students.filter(s => s.status === "aboard").length;
 
-  // Top line: bus name, connection, route, headcount, route button.
-  // The driver normally starts/ends the route by tapping their card; the button is for a forgotten card.
-  const routeName = m.route && m.route.name ? `<span class="divider"></span><span class="status">${esc(m.route.name)}${ended ? " · ended" : ""}</span>` : "";
+  // Top line: bus name with the route under it, connection, headcount, End route, Sign out.
+  // The driver starts/ends the route with their card. No card = the manager started it
+  // (driver radioed in), and then End route is here, since they can't tap off either.
+  const routeLine = !m.route ? `<div class="route-name none">No route running</div>`
+    : `<div class="route-name ${ended ? "ended" : ""}">${esc(m.route.name || "Route")}${ended ? " · ended" : ""}</div>`;
   const head = `
     <header class="page-head">
-      <a class="round-btn" href="/driver" title="Change bus">${icon("back", 22)}</a>
-      <h1>${esc(m.name)}</h1>
+      <div class="title"><h1>${esc(m.name)}</h1>${routeLine}</div>
       <div class="facts">
         ${live ? status("Live", "green") : status("Reconnecting…", "amber")}
-        ${routeName}
         ${m.route ? `<span class="divider"></span><span class="status">${nAboard} ${ended ? "still on bus" : "aboard"}</span>` : ""}
       </div>
-      ${enRoute
-        ? `<button class="pill-btn" onclick="endRoute()">End route</button>`
-        : `<button class="pill-btn primary" onclick="pickRoute()">Start route</button>`}
+      ${enRoute && m.route.started_by === "manager" ? `<button class="pill-btn" onclick="endRoute()">End route</button>` : ""}
+      ${m.signed_in_as ? `<button class="pill-btn" onclick="signOut()" title="Signed in as ${esc(m.signed_in_as)}">Sign out</button>` : ""}
     </header>`;
 
   // Issues, each with its button.
@@ -500,7 +531,7 @@ function studentStatus(s, ended) {
   let label, color, sub = "";
   if (s.status === "aboard") {
     [label, color] = s.wrong_bus ? ["Wrong bus", "amber"] : ended ? ["Still on bus", "red"] : ["Aboard", "blue"];
-    sub = `On at ${clock(s.since)}`;
+    sub = `On at ${clock(s.since)}` + (s.outcome === "stayed" ? " · Stayed on" : "");
   } else if (s.status === "dropped_off") {
     [label, color] = ["Dropped off", "green"];
     sub = `Off at ${clock(s.since)}`;
@@ -508,7 +539,7 @@ function studentStatus(s, ended) {
     [label, color] = ["Transferred", "gray"];
     sub = `Moved to ${esc(m.route.transferred_to)} at ${clock(s.since)}`;
   } else {
-    [label, color] = ended ? ["No show", "soft-amber"] : ["Not boarded", "gray"];
+    [label, color] = ended ? ["Absent", "soft-amber"] : ["Not boarded", "gray"];
   }
   return [label, color, sub];
 }
@@ -594,26 +625,43 @@ $("search").addEventListener("blur", () => { $("search-results").hidden = true; 
 // ----------------------------------------------------- driver actions ----
 // Every action asks first: a wrong tap on a moving bus shouldn't count.
 
-let confirmYes = null;
-function ask(top, title, text, button, yes) {
+// alt = [label, fn]: a second answer (wrong bus: Got off / Stayed on). Then both
+// answers are blue and Cancel turns gray.
+let confirmYes = null, confirmAlt = null;
+function ask(top, title, text, button, yes, alt = null) {
   $("confirm-top").innerHTML = top;
   $("confirm-title").textContent = title;
   $("confirm-text").textContent = text;
   $("confirm-text").hidden = !text;
   $("confirm-yes").textContent = button;
-  $("confirm-yes").disabled = false;
-  $("confirm-yes").hidden = false;
-  $("confirm-list").hidden = true;
+  $("confirm-cancel").classList.toggle("gray", !!alt);
+  $("confirm-alt").hidden = !alt;
+  $("confirm-alt").textContent = alt ? alt[0] : "";
+  $("confirm-yes").disabled = $("confirm-alt").disabled = false;
   confirmYes = yes;
+  confirmAlt = alt ? alt[1] : null;
   $("confirm").hidden = false;
 }
-function closeConfirm() { $("confirm").hidden = true; confirmYes = null; }
-$("confirm-yes").onclick = async () => {
-  $("confirm-yes").disabled = true;   // no double press
-  try { await confirmYes(); } catch (e) { toast(e.message); }
+function closeConfirm() { $("confirm").hidden = true; confirmYes = confirmAlt = null; }
+async function confirmAnswer(fn) {
+  $("confirm-yes").disabled = $("confirm-alt").disabled = true;   // no double press
+  try { await fn(); } catch (e) { toast(e.message); }
   closeConfirm();
   load();
-};
+}
+$("confirm-yes").onclick = () => confirmAnswer(confirmYes);
+$("confirm-alt").onclick = () => confirmAnswer(confirmAlt);
+
+// Dismissing a wrong bus asks what happened. Same words as the manager page.
+// done() runs after either answer (the scan pop-up uses it to close itself).
+const OUTCOME = { stayed: "Stayed on", got_off: "Got off" };
+function askWrongBus(i, done = () => {}) {
+  const send = outcome => async () => {
+    try { await api(`${busUrl}/dismiss`, { key: i.key, outcome }); } finally { done(); }
+  };
+  ask(`<div class="icon-circle amber">${icon("busoff", 22)}</div>`, `Wrong bus: ${i.who}`, "",
+      OUTCOME.stayed, send("stayed"), [OUTCOME.got_off, send("got_off")]);
+}
 
 // One handler for every Board / Unboard / Dismiss button.
 document.addEventListener("click", e => {
@@ -625,9 +673,10 @@ document.addEventListener("click", e => {
     ask(avatar(s.user_id, s.name, "big"), `${board ? "Board" : "Unboard"} ${s.name}?`,
         `This is saved as a driver override, with the bus camera clip from right now.`,
         board ? "Board" : "Unboard",
-        () => api(`${busUrl}/override`, { user_id: s.user_id, action: btn.dataset.action }));
+        () => api(`${busUrl}/override`, { user_id: s.user_id, action: btn.dataset.action, loc: freshFix() }));
   } else {
     const i = m.issues.find(x => x.key === btn.dataset.key);
+    if (i.key.startsWith("wrong_bus:")) { askWrongBus(i); return; }
     const [color, iconName] = ISSUES[i.title];
     ask(`<div class="icon-circle ${color}">${icon(iconName, 22)}</div>`,
         `${btn.dataset.label}: ${i.who}?`, "", btn.dataset.label,
@@ -635,27 +684,8 @@ document.addEventListener("click", e => {
   }
 });
 
-// Start route by hand, for a forgotten card: pick the route from a list.
-// A route running on another bus moves here (same as tapping the card).
-async function pickRoute() {
-  let routes;
-  try { routes = await api("/driver/routes"); } catch (e) { toast(e.message); return; }
-  ask(`<div class="icon-circle green">${icon("bus", 22)}</div>`, "Which route?",
-      "Normally you tap your driver card on the reader instead.", "", null);
-  $("confirm-yes").hidden = true;
-  $("confirm-list").hidden = false;
-  $("confirm-list").innerHTML = routes.map(r => `
-    <div class="row" data-route="${esc(r.route_id)}">
-      <div class="who"><div class="title">${esc(r.name)}</div>
-        <div class="sub">${r.drivers.length ? esc(r.drivers.join(", ")) + " · " : ""}${Object.keys(r.roster).length} students${r.running_on ? ` · running on ${esc(r.running_on)}, moves here` : ""}</div></div>
-    </div>`).join("") || `<div class="empty-state">No routes yet. Press Refresh roster on the manager page.</div>`;
-}
-$("confirm-list").addEventListener("click", e => {
-  const row = e.target.closest("[data-route]");
-  if (!row) return;
-  closeConfirm();
-  api(`${busUrl}/route/start`, { route_id: row.dataset.route }).then(load, err => toast(err.message));
-});
+// End route: only shown when the manager started the route (forgotten card, see draw()).
+// Drivers can't start a route here; they tap their card or radio the manager.
 function endRoute() {
   ask(`<div class="icon-circle green">${icon("bus", 22)}</div>`, "End the route?",
       "Anyone still aboard will show as never tapped off.", "End route",
@@ -810,6 +840,7 @@ function hideScan() { clearTimeout(scanTimer); $("scan").hidden = true; }
 // Cancel leaves the pop-up up, Dismiss closes both.
 function dismissScan() {
   const i = scanIssue;
+  if (i.key.startsWith("wrong_bus:")) { askWrongBus(i, hideScan); return; }
   const [color, iconName] = ISSUES[i.title];
   ask(`<div class="icon-circle ${color}">${icon(iconName, 22)}</div>`, `Dismiss: ${i.who}?`, "", "Dismiss",
       async () => { try { await api(`${busUrl}/dismiss`, { key: i.key }); } finally { hideScan(); } });
@@ -828,8 +859,39 @@ function connect() {
   events.onmessage = e => {
     const ev = JSON.parse(e.data);
     if (ev.kind !== "changed") showScan(ev);
+    sendLocation(ev);
     load();
   };
+}
+
+// ------------------------------------------------------------ GPS ----
+// The iPad's location stands in for the bus's (no GPS API in Verkada).
+// watchPosition runs on the iPad and costs no requests; we just keep the
+// latest fix. A student or unknown-card scan sends it once, with the scan's
+// event_id (see driver_location in app.py). Only while this page is open on
+// screen, and only on an iPad with GPS (cellular models).
+
+const FIX_MAX_AGE = 30;   // seconds; an older fix isn't sent
+let fix = null;           // {lat, lng, acc, at}
+
+function watchGps() {
+  if (!navigator.geolocation) return;
+  navigator.geolocation.watchPosition(
+    p => { fix = { lat: p.coords.latitude, lng: p.coords.longitude,
+                   acc: p.coords.accuracy, at: Date.now() }; },
+    () => {},   // no permission or no fix: scans just go without a location
+    { enableHighAccuracy: true, maximumAge: 5000 });
+}
+
+function freshFix() {
+  return fix && Date.now() - fix.at < FIX_MAX_AGE * 1000 ? fix : null;
+}
+
+function sendLocation(ev) {
+  const loc = freshFix();
+  if (!ev.event_id || !loc) return;
+  if (!["on", "off", "rejected"].includes(ev.kind)) return;   // driver cards: no
+  api(`${busUrl}/location`, { event_id: ev.event_id, ...loc }).catch(() => {});
 }
 
 // Keep the iPad screen on while the page is open (Safari 16.4+).
@@ -844,9 +906,10 @@ if (doorId) {
   load();
   connect();
   keepAwake();
+  watchGps();
   setInterval(load, 30000);   // backup, in case a push is missed
 } else {
-  showPicker().catch(e => { if (!signedOut()) toast(e.message); });
+  openMyBus().catch(e => { if (!signedOut()) toast(e.message); });
 }
 </script>
 </body>

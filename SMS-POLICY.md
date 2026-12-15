@@ -9,10 +9,14 @@ user.
 
 - Recipients are the account owner, Cole Paris, and at most a few coworkers
   helping test the prototype. There is no public sign-up.
-- Consent is verbal. Before a number is added, the recipient is read the
-  script below and must answer "yes". The owner then adds the number by hand
-  to the prototype's private settings file and notes the date of consent.
-- No phone numbers are bought, imported or collected any other way.
+- Consent is verbal. Before texts are turned on for a number, the recipient
+  is read the script below and must answer "yes". The owner then turns texts
+  on for that number by hand, and the date of consent is saved with it.
+- Texts are only sent to numbers with a saved consent date. Numbers loaded
+  from a file (a spreadsheet of parent contacts) are shown in the prototype
+  for reference only and are never texted unless the steps above are done
+  for that number.
+- No phone numbers are bought or rented.
 
 ### Verbal consent script
 
@@ -55,4 +59,4 @@ The number is added only after a clear "yes".
 - **Removal:** reply STOP or email cole.paris@verkada.com, and the number is deleted
   from the settings file.
 
-Last updated: November 30, 2026
+Last updated: December 3, 2026

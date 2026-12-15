@@ -9,6 +9,7 @@ With the app running on port 8000:
     uv run python simulate.py board --seconds 20          # faster (default 90)
     uv run python simulate.py history                     # 10 school days of past routes
     uv run python simulate.py history --days 20
+    uv run python simulate.py history --messy --days 3    # lots of issues, none resolved
     uv run python simulate.py stages                      # buses 3-5 at different points
     uv run python simulate.py all                         # every state, over ~30 s
     uv run python simulate.py walkthrough                 # driver cards + pop-ups, one Enter at a time
@@ -19,10 +20,11 @@ walkthrough: every driver-page pop-up and route scenario on fake buses 4 and 5,
          breakdown (Route 5 moves to Bus 4), driver ends the route.
          Open the pages it prints first.
 
-Each bus runs a route: fake-bus-N runs fake-route-N (fake_buses.json). For
+Each bus runs a route: fake-bus-N runs the route named "Route N". For
 any other bus, write <door_id>=<route_id> (route ids are on /routes). Routes
-are started from here like the page's "Start route" button, not by a driver
-card; to test a driver card, use fake_tap.py with a driver's user_id.
+are started from here without a tap, but in the route driver's name (so the
+bus page and Drivers page show them); to test a real driver card tap, use
+fake_tap.py with a driver's user_id.
 
 all:     plays out every state on buses 3-5 (or three door_ids) over ~30 s.
          Bus 3: mid-route, with a wrong-bus scan and an unknown card.
@@ -42,12 +44,15 @@ dropoff: taps off everyone on the bus except one student. Press "End route"
          on the page afterwards to see the "Never tapped off" warning.
 history: makes up an AM and PM route per bus for each past school day, for
          student lookup and the Drivers page. Mostly normal rides, plus
-         no-shows, wrong-bus scans, unknown cards, rejected scans, "never
+         absences, wrong-bus scans, unknown cards, rejected scans, "never
          tapped off", the odd breakdown onto a spare bus (any bus not being
          simulated), and the odd substitute driver (no driver card). Most
          issues are resolved, except about half on the latest day. The rates
          are the constants just above fake_rides. Running it again replaces the made-up
          history; real routes are kept. Use --days 20 for more.
+         --messy: every route gets a "never tapped off" and an unknown card,
+         most get a rejected student scan, more absences, and nothing is
+         resolved. For testing Resolve / Mark as dropped off.
 
 Works on the real bus too (use its door_id from the page URL, =route_id), once
 "Refresh roster" has loaded the routes. All taps are fake; nothing goes to Command.
@@ -76,21 +81,34 @@ def pop_flag(args, flag, default):
     return value
 
 
+def route_named(name):
+    """The route (as /routes gives it) called e.g. "Route 3". Routes 3-5 are real
+    Command groups since 2026-12-02, so their ids are Command group ids."""
+    for route in httpx.get(f"{APP}/routes").json():
+        if route["name"] == name:
+            return route
+    sys.exit(f'No route named "{name}". Press "Refresh roster" on the page first.')
+
+
 def split_target(arg):
-    """"fake-bus-3" -> ("fake-bus-3", "fake-route-3"); "<door>=<route>" -> (door, route)."""
+    """"fake-bus-3" -> ("fake-bus-3", <id of "Route 3">); "<door>=<route>" -> (door, route)."""
     if "=" in arg:
         door_id, route_id = arg.split("=", 1)
         return door_id, route_id
     if arg.startswith("fake-bus-"):
-        return arg, "fake-route-" + arg.removeprefix("fake-bus-")
+        return arg, route_named("Route " + arg.removeprefix("fake-bus-"))["route_id"]
     sys.exit(f"Which route does {arg} run? Write it as {arg}=<route_id> (route ids are on /routes).")
 
 
 def start_route(target):
-    """End whatever is running on the bus, start its route. Returns the door_id."""
+    """End whatever is running on the bus, start its route as its driver (the first
+    one in the route's group, if any). Returns the door_id."""
     door_id, route_id = split_target(target)
+    route = next((r for r in httpx.get(f"{APP}/routes").json() if r["route_id"] == route_id), None)
+    driver_id = route["driver_ids"][0] if route and route["driver_ids"] else None
     httpx.post(f"{APP}/bus/{door_id}/route/end").raise_for_status()
-    r = httpx.post(f"{APP}/bus/{door_id}/route/start", json={"route_id": route_id})
+    r = httpx.post(f"{APP}/bus/{door_id}/route/start",
+                   json={"route_id": route_id, "driver_id": driver_id, "as_card": True})
     if r.status_code != 200:
         sys.exit(f"{door_id}: couldn't start {route_id}: {r.text}")
     return door_id
@@ -388,12 +406,13 @@ def make_history(targets, days):
 
 def walkthrough():
     """Each route scenario, one per Enter, on fake buses 5 and 4, so you can watch the pages."""
-    routes = {r["route_id"]: r for r in httpx.get(f"{APP}/routes").json()}
-    if "fake-route-5" not in routes or "fake-route-3" not in routes:
-        sys.exit("No fake routes. Restart the app so it loads the new fake_buses.json.")
-    mine = list(routes["fake-route-5"]["roster"].items())     # Route 5's students
-    other = list(routes["fake-route-3"]["roster"].items())[0]  # a Route 3 student
-    driver5, driver3 = ("fake-driver-5", "Priya Shah"), ("fake-driver-3", "Dana Ortiz")
+    route5, route3 = route_named("Route 5"), route_named("Route 3")
+    if not route5["driver_ids"] or not route3["driver_ids"]:
+        sys.exit("Route 3 or 5 has no driver. Run seed_users.py --route 3 / 5, then Refresh roster.")
+    mine = list(route5["roster"].items())      # Route 5's students
+    other = list(route3["roster"].items())[0]  # a Route 3 student
+    driver5 = (route5["driver_ids"][0], route5["drivers"][0])
+    driver3 = (route3["driver_ids"][0], route3["drivers"][0])
     last_tap = {}   # user_id -> time, to wait out the app's debounces
 
     def tap(who, door_id, kind="door_keycard_entered_accepted", wait=0):
@@ -468,6 +487,11 @@ def main():
     args = sys.argv[1:]
     seconds = float(pop_flag(args, "--seconds", "90"))
     days = int(pop_flag(args, "--days", "10"))
+    if "--messy" in args:   # history full of open issues, for testing Resolve
+        args.remove("--messy")
+        global NO_SHOW, NEVER_OFF, UNKNOWN_CARD, REJECTED_STUDENT, RESOLVED_OLD, RESOLVED_LAST_DAY
+        NO_SHOW, NEVER_OFF, UNKNOWN_CARD, REJECTED_STUDENT = 0.15, 1.0, 1.0, 0.6
+        RESOLVED_OLD = RESOLVED_LAST_DAY = 0.0
     if not args or args[0] not in ("board", "dropoff", "history", "stages", "all", "walkthrough"):
         print(__doc__)
         sys.exit(1)

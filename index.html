@@ -13,6 +13,9 @@
     --amber: #d98a00; --amber-soft: #fdf3e1;
   }
   * { box-sizing: border-box; }
+  /* Always reserve the scrollbar's space, so the centered page doesn't jump
+     sideways between short pages (no scrollbar) and long ones (scrollbar). */
+  html { scrollbar-gutter: stable; }
   body { margin: 0; background: var(--bg); color: var(--text); display: flex; min-height: 100vh;
          font: 15px/1.4 "Open Sans", -apple-system, "Segoe UI", system-ui, sans-serif; }
   a { color: inherit; text-decoration: none; }
@@ -69,19 +72,8 @@
   .pill-btn:hover { background: var(--chip); }
   .pill-btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
   .pill-btn.primary:hover { filter: brightness(.95); }
+  .pill-btn.gray { background: var(--chip); border-color: var(--chip); }   /* Cancel next to two blue answers */
   .pill-btn.small { height: 34px; padding: 0 14px; font-size: 14px; }
-  /* route picker next to "Start route": outline pill + the same menu as the search dropdown */
-  .route-pick { position: relative; }
-  .route-pick > .pill-btn { max-width: 280px; }
-  .route-pick > .pill-btn .label { overflow: hidden; text-overflow: ellipsis; }
-  .route-pick > .pill-btn .chev { transform: rotate(90deg); color: var(--muted); }
-  .route-pick.open > .pill-btn { background: #fff; box-shadow: 0 0 0 1px var(--blue); border-color: var(--blue); }
-  .route-pick.open > .pill-btn .chev { transform: rotate(-90deg); }
-  .route-pick .dropdown { left: auto; right: 0; min-width: 100%; width: max-content; max-width: 340px;
-                          max-height: 360px; overflow-y: auto; }
-  .route-pick .dropdown a { cursor: pointer; }
-  .route-pick .dropdown .tick { width: 18px; color: var(--blue); }
-  .route-pick .dropdown a.selected { font-weight: 600; }
   .round-btn { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--outline);
                background: var(--panel); display: grid; place-items: center; flex: none; }
   .round-btn:hover { background: var(--chip); }
@@ -91,6 +83,8 @@
   .panel-head { display: flex; align-items: center; gap: 10px; padding: 18px 24px 10px; }
   .panel-head h2 { font-size: 17px; font-weight: 600; margin: 0; }
   .panel-head .hint { margin-left: auto; font-size: 14px; color: var(--muted); }
+  .count.amber { background: #fdf6ea; color: #b8862e; }
+  .count.green { background: #eef8f1; color: #3f8f5e; }   /* student page: rides */   /* student page: absent */
   .count { background: var(--chip); color: var(--muted); border-radius: 999px; padding: 1px 10px;
            font-size: 13px; font-weight: 600; }
   .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 16px; }
@@ -128,9 +122,9 @@
     opacity: 0; transition: opacity .15s ease, transform .15s ease; }
   .bar span:hover::after { opacity: 1; transform: translate(-50%, 0); }   /* fades in and rises slightly */
   .bar .green { background: var(--green); } .bar .red { background: var(--red); }
-  .bar .blue { background: var(--blue); }
+  .bar .blue { background: var(--blue); } .bar .amber { background: var(--amber); }
   .dot.blue { background: var(--blue); }
-  .dot.light { background: #e4e8ec; }   /* same gray as the "not boarded / no show" part of the bar */
+  .dot.light { background: #e4e8ec; }   /* same gray as the "not boarded / absent" part of the bar */
   /* same bar in the overview table, a bit thinner */
   td.boarding { width: 55%; }
   .boarding-row { display: flex; align-items: center; gap: 16px; }
@@ -149,6 +143,12 @@
   /* bus picture, no box: sits on the panel's own background */
   .bus-badge { width: 80px; height: 60px; flex: none;
                object-fit: contain; padding: 6px; }
+  /* bus page header: the route's driver, between the title and the buttons */
+  .head-driver { display: flex; align-items: center; gap: 12px; padding: 4px 14px 4px 4px;
+                 border-radius: 40px; color: inherit; text-decoration: none; }
+  a.head-driver:hover { background: #f1f3f5; }
+  .driver-label { font-size: 13px; color: #6b7680; }
+  .driver-name { font-size: 16px; font-weight: 600; }
   .bus-badge.small { width: 48px; height: 36px; border-radius: 6px; padding: 3px; }
 
   /* status = colored dot + text, like Command's "● Online" */
@@ -173,6 +173,27 @@
   .avatar.small { width: 34px; height: 34px; font-size: 13px; }
   .avatar.big { width: 60px; height: 60px; font-size: 20px; }
   .avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+  .avatar.huge { width: 88px; height: 88px; font-size: 28px; }
+
+  /* Drivers page: one card per driver, in a grid like Command's device list */
+  /* Always 3 per row; cards stretch to fill the width and shrink on narrow windows (see @media below) */
+  .driver-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .driver-card { background: var(--panel); border-radius: 12px; padding: 24px 20px 8px; cursor: pointer;
+                 border: 1px solid transparent; display: flex; flex-direction: column; align-items: center; }
+  .driver-card:hover { border-color: var(--outline); }
+  .driver-card .name { font-size: 17px; font-weight: 600; margin-top: 12px; }
+  .driver-card .now { margin-top: 6px; min-height: 20px; }
+  .driver-card dl { width: 100%; margin: 16px 0 0; border-top: 1px solid var(--line); }
+  .driver-card .name { text-align: center; overflow-wrap: anywhere; }
+  .driver-card dl div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px;
+                        padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .driver-card dl div:last-child { border-bottom: 0; }
+  .driver-card dt { color: var(--muted); }
+  .driver-card dd { margin: 0; text-align: right; font-weight: 500; }
+  .driver-card .today-run { display: flex; align-items: center; justify-content: flex-end; gap: 16px; }
+  .driver-card .today-slot { display: inline-flex; align-items: center; gap: 6px; }
+  .driver-card .today-slot .dot { margin-right: 0; }
+  .driver-card .today-slot .done { color: var(--green); display: inline-flex; }
 
   /* "Needs attention": rows styled like Command event cards */
   .event { display: flex; align-items: center; gap: 16px; padding: 14px 24px; }
@@ -193,13 +214,27 @@
 
   /* passenger list: rows like Command's door and user lists */
   /* each group (Aboard / Not boarded / Dropped off) is its own rounded box */
-  .group-box { margin: 12px 24px 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  /* No overflow: hidden (it would cut off hover cards like the location pin's),
+     so the header and last row round their own corners instead. */
+  .group-box { margin: 12px 24px 0; border: 1px solid var(--line); border-radius: 12px; }
+  .group-box > .group { border-radius: 11px 11px 0 0; }
+  details.group-box:not([open]) > .group { border-radius: 11px; }
+  .group-box > .row:last-child { border-radius: 0 0 11px 11px; }
   .group { display: flex; align-items: center; gap: 8px; padding: 10px 24px;
            background: #f8f9fb; border-bottom: 1px solid var(--line);
            font-size: 14px; font-weight: 600; list-style: none; }
   details.group-box:not([open]) .group { border-bottom: 0; }
   .group-box .row:last-child .row-main { border-bottom: 0; }
   .group svg { color: var(--muted); }
+  /* passenger group headers in their status color (Not boarded yet / Resolved stay gray) */
+  /* text is a darker shade of the status color so it reads well on the tint */
+  .group.blue  { background: var(--blue-soft);  color: #0f5fa3; }
+  .group.green { background: var(--green-soft); color: #17703c; }
+  .group.red   { background: var(--red-soft);   color: #a82626; }
+  .group.amber { background: var(--amber-soft); color: #8f5b00; }
+  .group.gray  { background: #e9ecef; color: #3c4650; }   /* not boarded yet: a real gray band */
+  .group.blue svg, .group.green svg, .group.red svg, .group.amber svg, .group.gray svg { color: inherit; }
+  .group.blue .count, .group.green .count, .group.red .count, .group.amber .count, .group.gray .count { background: #fff; color: inherit; }
   details > summary.group { cursor: pointer; }
   details > summary::-webkit-details-marker { display: none; }
   .chev { transition: transform .15s; }
@@ -207,6 +242,7 @@
   .row { display: flex; align-items: center; padding: 0 24px 0 48px; cursor: pointer; }
   .row:hover { background: #f8fafb; }
   .row.flagged { background: #fffaf0; }
+  .row.flagged.red { background: #fff6f6; }   /* left on the bus: red tint, like the driver page */
   .row-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 16px; padding: 12px 0;
               border-bottom: 1px solid var(--line); }
   .row .who { flex: 1; min-width: 0; }
@@ -223,6 +259,25 @@
   tr.link:hover td { background: #f8fafb; }
   td .cell { display: flex; align-items: center; gap: 14px; }
   td .strong { font-weight: 600; }
+  /* Student page "Current route": ~1.5× a History row, bigger Live dot. */
+  table.current td { padding-top: 26px; padding-bottom: 26px; }
+  /* Overview bus rows: same height as the student page's Current route row */
+  table.buses td { padding-top: 26px; padding-bottom: 26px; }
+  /* overview: a bus on a route gets the same light green as the student page's Current route rows */
+  /* overview: a bigger, stronger pulsing dot for a bus on a route */
+  table.buses .dot.pulse { width: 11px; height: 11px; margin-right: 7px; }
+  table.buses .dot.pulse::after { animation-name: ping-big; }
+  @keyframes ping-big { 0% { transform: scale(1); opacity: .8; } 80%, 100% { transform: scale(3); opacity: 0; } }
+  /* ...tinted with a light version of its status color (also on hover) */
+  table.current tr.tint-green td, table.current tr.tint-green:hover td { background: var(--green-soft); }
+  table.current tr.tint-red td,   table.current tr.tint-red:hover td   { background: var(--red-soft); }
+  table.current tr.tint-amber td, table.current tr.tint-amber:hover td { background: var(--amber-soft); }
+  table.current tr.tint-blue td,  table.current tr.tint-blue:hover td  { background: var(--blue-soft); }
+  table.current tr.tint-gray td,  table.current tr.tint-gray:hover td  { background: #f1f3f5; }
+  table.current td.action { text-align: right; width: 1%; }
+  .live-big { margin-left: 4px; }
+  .live-big .status { font-size: 15px; }
+  .live-big .dot { width: 13px; height: 13px; margin-right: 8px; }
   .red-text { color: var(--red); font-weight: 600; }
   /* "Driver override" / "Manager override": tiny outlined tag after a status,
      for anything a person set by hand instead of a card scan */
@@ -246,19 +301,36 @@
   .ampm { display: inline-flex; align-items: center; gap: 4px; vertical-align: bottom; white-space: nowrap; }
   .ampm svg { color: var(--muted); }
   .attn.muted { color: var(--muted); }   /* every issue of that type resolved */
-  /* driver page: issue counts one type per line, chevron that opens a run's issues */
-  .issue-counts { display: flex; flex-direction: column; gap: 4px; }
+  /* run lists (driver page, bus history): chevron = opens the run */
   td.run-chev { width: 40px; padding-left: 0; color: var(--muted); }
-  td.run-chev svg { transition: transform .15s; }
-  tr.open td.run-chev svg { transform: rotate(90deg); }
-  tr.run-detail td { padding: 0 0 8px; white-space: normal; background: #fbfcfd; }
-  tr.run-detail .event { padding-left: 48px; }
-  /* 8 columns: tighter padding than other tables so it fits the panel;
+  /* 8–9 columns: tighter padding than other tables so it fits the panel;
      if the window is still too narrow, scroll inside the panel instead of spilling out */
   .runs-panel { overflow-x: auto; }
+  /* The scrolling panel would clip the Issues hover pop-up below the last rows,
+     so on the last 3 rows it opens upward instead. */
+  .runs tr:nth-last-child(-n+3) .preview { top: auto; bottom: calc(100% + 8px); }
+  .runs tr:nth-last-child(-n+3) .attn-wrap::after { top: auto; bottom: 100%; }
   table.runs th, table.runs td { padding-left: 14px; padding-right: 14px; }
+  /* Reports tables: fixed column widths (<colgroup>), and text too long for its
+     column is cut off with "…" like Command's lists, instead of widening the
+     table. Full text on hover (title). Very narrow windows still scroll. */
+  table.report { table-layout: fixed; }   /* min-width set per table: ~100 px per shown column */
+  table.report th { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  table.report td { overflow: hidden; text-overflow: ellipsis; }
+  table.report td .cell { min-width: 0; }
+  table.report td .cell .strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  table.report td .sub { overflow: hidden; text-overflow: ellipsis; }
+  table.report td.issues { overflow: visible; }   /* its hover pop-up must not be cut off */
+  /* ⋯ at the right end of the header: pick which columns show (Command's Users list) */
+  table.report th.col-dots-th { padding: 0 12px 0 0; text-align: right; }
+  .col-dots { width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; color: var(--muted);
+              display: inline-grid; place-items: center; cursor: pointer; vertical-align: middle; }
+  .col-dots:hover { background: var(--chip); color: var(--text); }
+  .menu.col-menu { position: fixed; left: auto; min-width: 240px; }
+  .menu-title { padding: 8px 18px 10px; margin: 0 -6px 6px; border-bottom: 1px solid var(--line);
+                color: var(--muted); font-size: 14px; }
   table.runs th:first-child, table.runs td:first-child { padding-left: 24px; }
-  table.runs tr.run-detail td { padding: 0 0 8px; }
+  table.runs th:last-child, table.runs td:last-child { padding-right: 24px; }
   /* hover preview of a bus's issues */
   .attn-wrap { position: relative; display: inline-block; }
   /* Invisible strip over the 8px gap down to the pop-up, so moving the
@@ -278,6 +350,7 @@
   .preview-icon { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; flex: none;
                   background: var(--amber-soft); color: var(--amber); }
   .preview-icon.red { background: var(--red-soft); color: var(--red); }
+  .preview-icon.gray { background: #eef0f3; color: var(--muted); }   /* every issue of that type resolved */
   .preview-text { flex: 1; min-width: 0; font-size: 14px; }
   .preview-more { padding: 8px 16px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
 
@@ -287,6 +360,10 @@
   a.clip:hover { background: var(--blue-soft); color: var(--blue); }
   .clip.none { opacity: .3; }
   td .clip { width: 32px; height: 32px; margin-left: 4px; }
+  /* GPS location of a scan: pin next to the camera icon, address card on hover */
+  .preview-icon.blue { background: var(--blue-soft); color: var(--blue); }
+  .place-card { width: 400px; text-align: left; }
+  .place-card .preview-text .sub { display: block; margin-top: 2px; }
 
   /* clip player pop-up */
   .overlay { position: fixed; inset: 0; background: rgba(15, 20, 30, .55); z-index: 50;
@@ -300,8 +377,10 @@
   #player-title .status { font-size: 14px; }
   #player-title .name-row { display: flex; align-items: baseline; gap: 12px; }
   #player-title .when { display: inline-flex; align-items: center; gap: 4px; margin-top: 0; align-self: center; }  #player-title .status.green { color: var(--green); } #player-title .status.red { color: var(--red); }
-  #player-title .status.amber { color: var(--amber); }
-  .player-card video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+  #player-title .status.amber { color: var(--amber); } #player-title .status.blue { color: var(--blue); }
+  /* 4:3 = our bus cameras (2592 x 1944); card narrowed so the video is no taller than 65% of the window */
+  .player-card:not(.no-clip) { width: min(840px, 100%, calc(65vh * 4 / 3)); }
+  .player-card video { display: block; width: 100%; aspect-ratio: 4 / 3; background: #000; }
   /* no camera on this bus: a small message card instead of the player */
   .player-card.no-clip { width: min(520px, 100%); }
   .player-card.no-clip video, .player-card.no-clip .player-foot { display: none; }
@@ -325,6 +404,108 @@
   .scan-actions .pill-btn { min-width: 140px; justify-content: center; }
   @keyframes pop { from { transform: scale(.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
+  /* "Resolve?" confirm sheet, same as the driver page's */
+  .sheet { background: var(--panel); border-radius: 16px; width: min(460px, 100%); padding: 28px;
+           display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
+           box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+  .sheet .event-icon { width: 56px; height: 56px; }
+  .sheet h2 { margin: 8px 0 0; font-size: 20px; }
+  .sheet .sub { max-width: 340px; line-height: 1.45; pointer-events: none; }   /* links in the issue text don't navigate */
+  .sheet-actions { display: flex; gap: 12px; margin-top: 16px; width: 100%; }
+  .sheet-actions .pill-btn { flex: 1; justify-content: center; }
+  .sheet-actions .pill-btn:disabled { opacity: .45; cursor: default; filter: none; }
+
+  /* student page header: parent numbers from the CSV upload, next to "Assigned to" */
+  /* student page: "3 contacts ›" under the name, opens the contacts pop-up (openContacts) */
+  .contacts-link { display: inline-flex; align-items: center; gap: 2px; margin-top: 4px; padding: 0;
+                   border: 0; background: none; color: #3b82c4; font-size: 14px; font-weight: 500; }
+  .contacts-link:hover { text-decoration: underline; }
+  .contacts-card { width: min(480px, 100%); }
+  .contacts-card .upload-body { padding: 4px 0; display: block; overflow-y: auto; border-bottom: 0; }
+  .contact { display: flex; align-items: center; gap: 14px; padding: 12px 24px; }
+  .contact + .contact { border-top: 1px solid var(--line); }
+  .contact .avatar { width: 40px; height: 40px; font-size: 14px; }
+  .contact-name { font-weight: 600; }
+  .start-row { cursor: pointer; min-height: 68px; }
+  .start-row:hover { background: var(--blue-soft); }
+  /* CSV upload modal, copied from Command's Guest "Replace with CSV":
+     title + X, dashed drop zone, footer with download link | Cancel  Save */
+  .upload-card { background: #f8f9fa; border-radius: 18px; width: min(620px, 100%); max-height: 88vh;
+                 display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+  .upload-card.wide { width: min(860px, 100%); }   /* room for the preview table */
+  .upload-head { display: flex; align-items: center; padding: 22px 24px 20px; border-bottom: 1px solid var(--border); }
+  .upload-head h2 { flex: 1; margin: 0; font-size: 19px; font-weight: 700; }
+  .x-btn { border: 0; background: none; padding: 4px; display: grid; color: var(--text); }
+  /* The body doesn't scroll; the preview table's own box does (both ways), so its
+     column names can stick to the top of that box while you scroll the rows. */
+  .upload-body { padding: 20px 22px; border-bottom: 1px solid var(--border);
+                 flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  #import-preview { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .dropzone { flex: none; min-height: 150px; border: 1px dashed #8d96a0; border-radius: 6px; background: #e8ebef;
+              display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+              padding: 20px; text-align: center; font-size: 15px; line-height: 1.6; }
+  .dropzone a { color: #3b82c4; font-weight: 500; cursor: pointer; }
+  .dropzone.over { border-color: var(--blue); background: var(--blue-soft); }
+  .dropzone.over * { pointer-events: none; }   /* no dragleave flicker from the text inside */
+  .dropzone.has-file { min-height: 0; flex-direction: row; justify-content: flex-start; gap: 14px;
+                       padding: 12px 18px; text-align: left; line-height: 1.4; }
+  .upload-body .red-text { margin-top: 12px; }
+  .upload-body .red-text:empty { display: none; }
+  .upload-summary { margin: 16px 2px 10px; font-size: 14px; color: var(--muted); }
+  .upload-table { background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+                  overflow: auto; min-height: 0; }
+  .upload-table th { position: sticky; top: 0; z-index: 1; }   /* th already has a solid background */
+  /* hover card for a problem in the Result column: the same white pop-up as the
+     overview's "Needs attention" hover (.preview-row inside). Opens to the left of the
+     label, so the table's scroll box doesn't cut it off. */
+  .upload-table .tip { position: relative; cursor: default; }
+  .tip-card { position: absolute; right: calc(100% + 12px); top: 50%; z-index: 2; width: 300px;
+              background: var(--panel); border-radius: 12px; box-shadow: 0 8px 28px rgba(0,0,0,.15);
+              padding: 4px 0; white-space: normal; font-weight: 400; pointer-events: none;
+              opacity: 0; transform: translate(4px, -50%); transition: opacity .15s ease, transform .15s ease; }
+  .upload-table .tip:hover .tip-card { opacity: 1; transform: translate(0, -50%); }
+  /* small confirmation after saving, bottom center, gone after a few seconds (showToast) */
+  .toast-wrap { position: fixed; left: 0; right: 0; bottom: 28px; z-index: 60; display: flex;
+                justify-content: center; pointer-events: none; }
+  .toast-wrap[hidden] { display: none; }
+  .toast { display: flex; align-items: center; gap: 12px; padding: 10px 20px 10px 10px; font-size: 14px;
+           background: var(--panel); border-radius: 12px; box-shadow: 0 8px 28px rgba(0,0,0,.15);
+           animation: pop .2s ease; }
+  .preview-icon.green { background: var(--green-soft); color: var(--green); }
+  .tip-card .preview-row { align-items: flex-start; }
+  .tip-card .preview-text { line-height: 1.45; }
+  .upload-foot { display: flex; align-items: center; gap: 12px; padding: 16px 22px; }
+  .upload-foot .link { display: inline-flex; align-items: center; gap: 8px; color: #3b82c4; font-size: 16px; font-weight: 500; }
+  .pill-btn.big { height: 40px; padding: 0 18px; font-size: 16px; }
+  .pill-btn.primary:disabled { background: #d1d5da; border-color: #d1d5da; color: #fff; cursor: default; filter: none; }
+
+  /* Reports: filter bar like Command's. One pill per filter, gray once it's set.
+     Click a pill for its menu: white card, the picked choice light blue with a check. */
+  [hidden] { display: none !important; }
+  .tools { display: contents; }   /* header group that Reports hides; no box of its own */
+  .filters { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 16px; }
+  .filter-group { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .filter-actions { flex: none; display: flex; gap: 8px; }
+  .filter-wrap { position: relative; }
+  .filter { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border: 0;
+            border-radius: 999px; background: none; font-weight: 500; white-space: nowrap; }
+  .filter:hover { background: var(--chip); }
+  .filter.set { background: #e3e8ee; }
+  .menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 40; min-width: 100%; max-height: 440px;
+          overflow-y: auto; padding: 6px; background: var(--panel); border: 1px solid var(--border);
+          border-radius: 16px; box-shadow: 0 8px 28px rgba(0,0,0,.12); }
+  .menu-item { display: flex; align-items: center; gap: 20px; width: 100%; padding: 12px 18px; border: 0;
+               border-radius: 10px; background: none; text-align: left; font-size: 16px; white-space: nowrap; }
+  .menu-item:hover { background: var(--chip); }
+  .menu-item.active { background: var(--blue-soft); }
+  .menu-item svg { margin-left: auto; }
+  .filter-dates { display: inline-flex; align-items: center; gap: 8px; }
+  .filter-dates input { height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--chip);
+                        font: inherit; color: var(--text); }
+  .search.small { width: 220px; }
+  .filters .search.small { width: auto; flex: 0 1 220px; min-width: 150px; }  /* shrinks so Clear All / Export stay on the line */
+  .panel-head .export { margin-left: 4px; }
+
   /* narrow windows (laptop split screen, tablet) */
   @media (max-width: 1000px) {
     .content { padding: 16px; }
@@ -333,9 +514,25 @@
     .cards { grid-template-columns: repeat(2, 1fr); }
     .panel { overflow-x: auto; }
     .head-panel { flex-wrap: wrap; }
+    .head-text { flex-basis: 220px; }   /* name keeps its room; blocks after it wrap to the next line */
     .head-actions { margin-left: 0; width: 100%; }
     .row { padding-left: 24px; }
     .row .status { width: auto; }
+    /* driver cards: still 3 across, just tighter */
+    .driver-grid { gap: 12px; }
+    .driver-card { padding: 16px 12px 4px; }
+    .driver-card .avatar.huge { width: 60px; height: 60px; font-size: 20px; }
+    .driver-card .name { font-size: 15px; }
+    .driver-card dl div { font-size: 13px; padding: 10px 0; }
+  }
+  /* phone: 3 across is very narrow, so each card's rows stack label over value */
+  @media (max-width: 700px) {
+    .driver-grid { gap: 8px; }
+    .driver-card { padding: 12px 8px 4px; }
+    .driver-card .avatar.huge { width: 44px; height: 44px; font-size: 15px; }
+    .driver-card dl div { flex-direction: column; align-items: center; text-align: center; }
+    .driver-card dd { text-align: center; }
+    .driver-card .today-run { justify-content: center; gap: 10px; }
   }
 </style>
 </head>
@@ -360,6 +557,10 @@
     <path d="M20 11a8 8 0 0 0-14.8-3.5M4 4v4h4M4 13a8 8 0 0 0 14.8 3.5M20 20v-4h-4"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
     <path d="M14.5 6l-6 6 6 6"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+  <symbol id="i-nopin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/><path d="M3 3l18 18"/></symbol>
   <symbol id="i-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
     <rect x="2.5" y="6" width="13.5" height="12" rx="2"/><path d="M16 10.5l5.5-3v9l-5.5-3z"/></symbol>
   <symbol id="i-nocamera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
@@ -380,18 +581,34 @@
     <circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
   <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
     <path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.5" cy="6.5" r="0.8"/><circle cx="4.5" cy="12" r="0.8"/><circle cx="4.5" cy="17.5" r="0.8"/></symbol>
+  <!-- ⋯ (column menu on Reports) -->
+  <symbol id="i-dots" viewBox="0 0 24 24" fill="currentColor">
+    <circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
     <path d="M9.5 6l6 6-6 6"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 15V3.5M7.5 8L12 3.5 16.5 8"/><path d="M8 11H5v9.5h14V11h-3"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 3.5V15M7.5 10.5L12 15l4.5-4.5"/><path d="M4 13.5v6h16v-6"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
     <path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <!-- Reports: a page with a bar chart -->
+  <symbol id="i-report" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8z"/><path d="M14 2.5V8h5.5"/><path d="M8.5 17.5v-3M12 17.5v-6M15.5 17.5v-4"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-chevdown"viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6.5 9.5l5.5 5.5 5.5-5.5"/></symbol>
+  <!-- a route: two stops joined by a winding road -->
+  <symbol id="i-route" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="6" cy="5.5" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.5 5.5h7a3.5 3.5 0 0 1 0 7h-7a3.5 3.5 0 0 0 0 7h7"/></symbol>
+  <symbol id="i-result" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol>
   <!-- rail decoration only (not clickable) -->
   <symbol id="i-waffle" viewBox="0 0 24 24" fill="currentColor">
     <circle cx="5" cy="5" r="1.8"/><circle cx="12" cy="5" r="1.8"/><circle cx="19" cy="5" r="1.8"/>
     <circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/>
     <circle cx="5" cy="19" r="1.8"/><circle cx="12" cy="19" r="1.8"/><circle cx="19" cy="19" r="1.8"/></symbol>
-  <symbol id="i-bugdoc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M14 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8z"/><path d="M14 2.5V8h5.5"/>
-    <ellipse cx="12" cy="15" rx="2.2" ry="3"/><path d="M12 12v6M9.8 14H8.5M15.5 14h-1.3M9.8 16.5l-1.2.8M14.2 16.5l1.2.8M10.6 12.3l-.9-.9M13.4 12.3l.9-.9"/></symbol>
   <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
     <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
   <symbol id="i-help" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
@@ -402,11 +619,10 @@
 
 <nav class="rail">
   <span class="deco waffle"><svg width="22" height="22"><use href="#i-waffle"/></svg></span>
-  <a href="#" id="rail-buses" data-label="Buses" aria-label="Buses"><svg width="24" height="24"><use href="#i-bus"/></svg></a>
-  <a href="#students" id="rail-students" data-label="Students" aria-label="Students"><svg width="24" height="24"><use href="#i-people"/></svg></a>
-  <a href="#drivers" id="rail-drivers" data-label="Drivers" aria-label="Drivers"><svg width="24" height="24"><use href="#i-wheel"/></svg></a>
+  <!-- Two sections: everything live (Buses / Students / Drivers tabs) and Reports. -->
+  <a href="#" id="rail-ridership" data-label="Student Ridership" aria-label="Student Ridership"><svg width="24" height="24"><use href="#i-bus"/></svg></a>
+  <a href="#reports" id="rail-reports" data-label="Reports" aria-label="Reports"><svg width="24" height="24"><use href="#i-report"/></svg></a>
   <div class="bottom">  <!-- visual only, not clickable -->
-    <span class="deco"><svg width="24" height="24"><use href="#i-bugdoc"/></svg></span>
     <span class="deco"><svg width="24" height="24"><use href="#i-bell"/></svg></span>
     <span class="deco"><svg width="24" height="24"><use href="#i-help"/></svg></span>
     <span class="deco"><svg width="24" height="24"><use href="#i-briefcase"/></svg></span>
@@ -417,22 +633,29 @@
 <div class="content">
   <!-- Stays put on every page (so the search box keeps focus while pages redraw). -->
   <header class="page-head">
-    <h1>Student Ridership</h1>
+    <h1 id="page-title">Student Ridership</h1>
     <span class="divider"></span>
-    <nav class="tabs">
+    <nav class="tabs" id="tabs-ridership">
       <a href="#" id="tab-buses">Buses</a>
       <a href="#students" id="tab-students">Students</a>
       <a href="#drivers" id="tab-drivers">Drivers</a>
     </nav>
+    <nav class="tabs" id="tabs-reports" hidden>
+      <a href="#reports" id="tab-trips">Trips</a>
+      <a href="#reports/routes" id="tab-routes">Routes</a>
+    </nav>
     <span class="spacer"></span>
+    <!-- Hidden on Reports, which has its own filters. -->
+    <span id="ridership-tools" class="tools">
     <label class="search">
       <svg width="20" height="20"><use href="#i-search"/></svg>
-      <input id="search" placeholder="Search students..." autocomplete="off">
+      <input id="search" placeholder="Search..." autocomplete="off">
       <div id="search-results" class="dropdown" hidden></div>
     </label>
     <span id="roster-status" class="sub"></span>
     <button class="pill-btn" onclick="refreshRoster()">
       <svg width="18" height="18"><use href="#i-refresh"/></svg>Refresh roster</button>
+    </span>
   </header>
 
   <!-- Each page is drawn into #page by one of the show... functions below. -->
@@ -485,6 +708,69 @@
   </div>
 </div>
 
+<!-- "Are you sure?" before Resolve / Mark as dropped off. Opened by ask(). -->
+<div id="confirm" class="overlay" hidden onclick="if (event.target === this) closeConfirm()">
+  <div class="sheet">
+    <div id="confirm-top"></div>
+    <h2 id="confirm-title"></h2>
+    <div id="confirm-text" class="sub"></div>
+    <div class="sheet-actions">
+      <button class="pill-btn" id="confirm-cancel" onclick="closeConfirm()">Cancel</button>
+      <button class="pill-btn primary" id="confirm-alt" hidden></button>
+      <button class="pill-btn primary" id="confirm-yes"></button>
+    </div>
+  </div>
+</div>
+
+<!-- A student's parent contacts (from the CSV upload). Opened by openContacts(). -->
+<div id="contacts" class="overlay" hidden onclick="if (event.target === this) this.hidden = true">
+  <div class="upload-card contacts-card">
+    <div class="upload-head"><h2 id="contacts-title"></h2>
+      <button class="x-btn" title="Close" onclick="$('contacts').hidden = true"><svg width="24" height="24"><use href="#i-close"/></svg></button></div>
+    <div id="contacts-list" class="upload-body"></div>
+  </div>
+</div>
+
+<!-- Start route on a bus (driver forgot their card). Opened by openStartRoute(). -->
+<div id="start-route" class="overlay" hidden onclick="if (event.target === this) this.hidden = true">
+  <div class="upload-card contacts-card">
+    <div class="upload-head"><h2 id="start-route-title"></h2>
+      <button class="x-btn" title="Close" onclick="$('start-route').hidden = true"><svg width="24" height="24"><use href="#i-close"/></svg></button></div>
+    <div id="start-route-list" class="upload-body"></div>
+  </div>
+</div>
+
+<!-- Small confirmation at the bottom of the screen. Shown by showToast(). -->
+<div id="toast" class="toast-wrap" hidden><div id="toast-card" class="toast"></div></div>
+
+<!-- CSV upload of parent numbers, laid out like Command's Guest "Replace with CSV".
+     Drop or pick a file -> the preview shows under the drop zone -> Save. Opened by openImport(). -->
+<input type="file" id="csv-file" accept=".csv,text/csv" hidden onchange="useCsv(this.files[0]); this.value = ''">
+<div id="import" class="overlay" hidden onclick="if (event.target === this) closeImport()">
+  <div id="import-card" class="upload-card">
+    <div class="upload-head"><h2>Upload parent numbers</h2>
+      <button class="x-btn" title="Close" onclick="closeImport()"><svg width="24" height="24"><use href="#i-close"/></svg></button></div>
+    <div class="upload-body">
+      <div id="import-drop" class="dropzone"
+           ondragover="event.preventDefault(); this.classList.add('over')"
+           ondragleave="this.classList.remove('over')"
+           ondrop="event.preventDefault(); this.classList.remove('over'); useCsv(event.dataTransfer.files[0])">
+        <svg width="34" height="34"><use href="#i-upload"/></svg>
+        <div id="import-drop-text"></div>
+      </div>
+      <div id="import-error" class="red-text"></div>
+      <div id="import-preview"></div>
+    </div>
+    <div class="upload-foot">
+      <a class="link" href="/parents/template.csv" title="Every student on a roster, with the parent numbers on file">
+        <svg width="22" height="22"><use href="#i-download"/></svg>Download template</a>
+      <span class="spacer"></span>
+      <button class="pill-btn big" onclick="closeImport()">Cancel</button>
+      <button class="pill-btn primary big" id="import-save" onclick="saveCsv()" disabled>Save</button>
+    </div>
+  </div>
+</div>
+
 <!-- hls.js plays Verkada's HLS stream in Chrome/Firefox (Safari can play it natively). -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.6.16/hls.min.js"></script>
 
@@ -510,7 +796,7 @@ function ago(t) {
   const s = Math.max(0, Math.floor(Date.now() / 1000 - t));
   if (s < 60) return "just now";
   if (s < 3600) return `${Math.floor(s / 60)} min ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
   return day(t);
 }
 function initials(name) {
@@ -530,16 +816,19 @@ async function getJSON(url) { const r = await fetch(url); return r.ok ? r.json()
 function icon(name, size = 20) { return `<svg width="${size}" height="${size}"><use href="#i-${name}"/></svg>`; }
 
 // status -> [label, dot color]. Same names the server uses.
+// Colors match the boarding bar and the driver page: blue = aboard, green = dropped off,
+// red = left on the bus (never tapped off), amber = everything else that needs a look.
 const STATUS = {
-  aboard:      ["Aboard", "green"],
-  dropped_off: ["Dropped off", "gray"],
+  aboard:      ["Aboard", "blue"],
+  dropped_off: ["Dropped off", "green"],
   not_boarded: ["Not boarded yet", "gray"],
-  no_show:     ["No show", "amber"],
+  no_show:     ["Absent", "amber"],
   left_on_bus: ["Never tapped off", "red"],
   wrong_bus:   ["Wrong bus", "amber"],
   rejected:    ["Rejected scan", "amber"],
   no_route:    ["Scan, no route running", "amber"],
   transferred: ["Transferred", "gray"],    // the route moved to another bus with them aboard
+  unknown_card: ["Unknown card", "amber"], // Reports only: a card that isn't anyone in Command
 };
 const FLAGGED = ["left_on_bus", "wrong_bus", "rejected", "no_route"];
 
@@ -572,19 +861,25 @@ function iconCard(iconName, color, label, value, preview = "") {
   </div>`;
 }
 // Boarding progress bar: dropped off (green), then aboard (blue, or red once
-// the route has ended), then not boarded (light gray). Hover a part for its count.
-function progressBar(nOff, nAboard, nTotal, ended) {
+// the route has ended), then wrong-bus riders still counted (amber), then not
+// boarded (light gray). Hover a part for its count.
+function progressBar(nOff, nAboard, nTotal, ended, nWrong = 0) {
   const nWaiting = nTotal - nOff - nAboard;
   const part = (cls, n, label) => n > 0
-    ? `<span class="${cls}" style="width:${100 * n / nTotal}%" data-tip="${n} ${label}"></span>` : "";
+    ? `<span class="${cls}" style="width:${100 * n / (nTotal + nWrong)}%" data-tip="${n} ${label}"></span>` : "";
   return `<div class="bar">
     ${part("green", nOff, "dropped off")}
     ${part(ended ? "red" : "blue", nAboard, ended ? "still on bus" : "aboard")}
-    ${part("light", nWaiting, ended ? "no show" : "not boarded yet")}
+    ${part("amber", nWrong, "not on roster")}
+    ${part("light", nWaiting, ended ? "absent" : "not boarded yet")}
   </div>`;
 }
-function backButton(hash, title) {
-  return `<a class="round-btn" href="${hash}" title="${title}">${icon("back", 22)}</a>`;
+// Back arrow: same as the browser's Back once you've moved between pages in this
+// tab; otherwise (pasted link, fresh tab, reload) it goes to `hash`, the parent page.
+let cameFromApp = false;
+function backButton(hash) {
+  return `<a class="round-btn" href="${hash}" title="Back"
+            onclick="if (cameFromApp) { history.back(); return false; }">${icon("back", 22)}</a>`;
 }
 
 // Clip icon: opens the clip player at the scan. Crossed-out camera when
@@ -593,9 +888,9 @@ function backButton(hash, title) {
 // event is a key of CLIP_EVENTS; when is the time text.
 function clipTitle(name, event, bus, when) { return {name, event, bus, when}; }
 const CLIP_EVENTS = {
-  boarded:  ["Boarded", "green"],
+  boarded:  ["Boarded", "blue"],
   got_off:  ["Dropped off", "green"],
-  rejected: ["Rejected", "red"],
+  rejected: ["Rejected", "amber"],
   // the moment the driver pressed a button on the driver page
   driver_board:   ["Boarded by driver", "amber"],
   driver_unboard: ["Unboarded by driver", "amber"],
@@ -619,9 +914,24 @@ function clipLink(cameraId, time, title, inner, cls = "clip") {
              data-at="${time}" data-title="${esc(JSON.stringify(title))}">${inner}</a>`;
 }
 
+// Where the bus was at a scan (driver iPad GPS): a pin next to the camera
+// icon that opens Google Maps. Hover = white card like the "Needs attention"
+// hover (attn-wrap, so the 2 s refresh waits while it's open) with the address,
+// which arrives a second after the scan (looked up by the server).
+// No location: a crossed-out pin, like the camera's.
+function place(loc) {
+  if (!loc) return `<span class="clip none" title="No location">${icon("nopin")}</span>`;
+  return `<span class="attn-wrap" onclick="event.stopPropagation()">
+    <a class="clip" href="https://www.google.com/maps?q=${loc.lat},${loc.lng}" target="_blank" rel="noopener">${icon("pin")}</a>
+    <div class="preview place-card"><div class="preview-row">
+      <span class="preview-icon blue">${icon("pin", 16)}</span>
+      <span class="preview-text"><b>${esc(loc.address || "No address")}</b>
+        <span class="sub">Click to open in Google Maps</span></span></div></div></span>`;
+}
+
 // One student row in the passenger list.
 function personRow(userId, name, sub, statusName, clipHtml, override = null) {
-  const flagged = FLAGGED.includes(statusName) ? "flagged" : "";
+  const flagged = FLAGGED.includes(statusName) ? "flagged " + STATUS[statusName][1] : "";
   return `<div class="row ${flagged}" onclick="location.hash='student/${encodeURIComponent(userId)}'">
     <div class="row-main">
       ${avatar(userId, name)}
@@ -664,7 +974,7 @@ function boardingCell(b) {
   const ended = b.route.ended_at !== null;
   const nTotal = b.roster_on + b.roster_off + b.not_boarded;
   return `<div class="boarding-row">
-    ${progressBar(b.roster_off, b.roster_on, nTotal, ended)}
+    ${progressBar(b.roster_off, b.roster_on, nTotal, ended, b.wrong_on || 0)}
     <span class="num"><span class="strong">${b.roster_on + b.roster_off}/${nTotal}</span> <span class="muted">boarded</span></span>
   </div>`;
 }
@@ -673,12 +983,12 @@ function boardingCell(b) {
 // Issues with a door_id are links to that bus's page. Issues with a bus
 // name (the fleet-wide list) also show which bus.
 function issuePreview(issues, max = 5) {
-  // Same icon and color as the bus page: card problems amber, rider problems red.
+  // Same icon and color as the bus page: never tapped off red, everything else amber.
   const rows = issues.slice(0, max).map(i => {
     const isCard = i.title.toLowerCase().includes("card") || i.title === "No route running";
     const iconName = isCard ? "card" : i.title === "Wrong bus" ? "busoff" : i.title === "Never tapped off" ? "usersearch" : "warn";
     const inner = `
-      <span class="preview-icon ${isCard ? "amber" : "red"}">${icon(iconName, 16)}</span>
+      <span class="preview-icon ${i.title === "Never tapped off" ? "red" : "amber"}">${icon(iconName, 16)}</span>
       <div class="preview-text"><div class="strong">${esc(i.title)}</div>
         <div class="sub">${esc(i.who)}${i.bus ? " · " + esc(i.bus) : ""}</div></div>
       <span class="sub">${clock(i.time)}</span>`;
@@ -705,7 +1015,7 @@ async function showOverview() {
   const allIssues = buses.flatMap(b => b.issues.map(i => ({ ...i, bus: b.name, door_id: b.door_id })))
     .sort((a, b) => (leftOn(b) - leftOn(a)) || (b.time - a.time));
   const issues = allIssues.length;
-  const leftOnBus = allIssues.some(leftOn);
+  const anyRed = allIssues.some(leftOn);
 
   const rows = buses.map(b => `
     <tr class="link" onclick="location.hash='bus/${encodeURIComponent(b.door_id)}'">
@@ -713,7 +1023,7 @@ async function showOverview() {
         <div><div class="strong">${esc(b.name)}</div>${routeStatus(b.route, true)}</div></div></td>
       <td class="boarding">${boardingCell(b)}</td>
       <td>${b.flags
-        ? `<span class="attn-wrap"><span class="attn ${b.issues.some(i => i.title === "Never tapped off") ? "red" : "amber"}">${icon("warn", 18)}<span class="num">${b.flags}</span>
+        ? `<span class="attn-wrap"><span class="attn ${b.issues.some(leftOn) ? "red" : "amber"}">${icon("warn", 18)}<span class="num">${b.flags}</span>
              <span class="attn-text">${b.flags === 1 ? "issue" : "issues"} to review</span></span>
              ${issuePreview(b.issues.map(i => ({ ...i, door_id: b.door_id })))}</span>`
         : `<span class="attn green">${icon("check", 18)}<span class="attn-text">No issues</span></span>`}</td>
@@ -726,13 +1036,13 @@ async function showOverview() {
       ${iconCard("clock", "gray", "Not started", notStarted)}
       ${issues === 0 ? iconCard("check", "green", "All clear", 0)
         // red if anyone was left on a bus, amber for the rest (same as the table column)
-        : iconCard("warn", leftOnBus ? "red" : "amber", "Needs attention", issues,
+        : iconCard("warn", anyRed ? "red" : "amber", "Needs attention", issues,
                    issuePreview(allIssues, Infinity))}
     </div>
     <section class="panel">
       <div class="panel-head"><h2>Buses</h2><span class="count">${buses.length}</span>
         <span class="hint">Click a bus for its live passenger list</span></div>
-      ${buses.length ? `<table>
+      ${buses.length ? `<table class="buses">
         <thead><tr><th>Bus</th><th>Boarding</th><th>Needs attention</th></tr></thead>
         <tbody>${rows}</tbody></table>`
       : `<div class="empty-state">No buses yet. Press Refresh roster, or tap a card on any reader.</div>`}
@@ -744,18 +1054,77 @@ async function showOverview() {
 let droppedOpen = false;   // is the "Dropped off" group expanded? (kept across redraws)
 let resolvedOpen = false;  // same for the "Resolved" group under Needs attention
 
-async function resolveIssue(key) {
-  const doorId = location.hash.slice("#bus/".length);
-  await fetch(`/bus/${doorId}/resolve`, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key }),
+// Where Resolve posts: the live bus, or the past run on screen. Set by showBus.
+let resolveUrl = "";
+// outcome: only for a wrong bus, "stayed" or "got_off" (see resolve_wrong_bus in app.py).
+async function resolveIssue(key, outcome = null) {
+  await fetch(resolveUrl, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key, outcome }),
   });
   refresh();
 }
 
-async function showBus(doorId) {
-  const m = await getJSON(`/bus/${encodeURIComponent(doorId)}`);
-  if (!m) { location.hash = ""; return; }
+// A wrong-bus rider's answer, as shown on the page. Same words on the driver page.
+const OUTCOME = { stayed: "Stayed on", got_off: "Got off" };
+
+// What each Needs attention button asks before resolving, by key. Filled by showBus.
+// A wrong bus asks what happened instead: Got off / Stayed on.
+let issueInfo = {};
+function askResolve(key) {
+  const i = issueInfo[key];
+  if (key.startsWith("wrong_bus:")) {
+    ask(i.color, i.iconName, "Wrong bus", i.text,
+        OUTCOME.stayed, () => resolveIssue(key, "stayed"),
+        [OUTCOME.got_off, () => resolveIssue(key, "got_off")]);
+    return;
+  }
+  ask(i.color, i.iconName, `${i.button}?`, `<b>${i.title}</b><br>${i.text}`, i.button,
+      () => resolveIssue(key));
+}
+
+// Confirm sheet, same as the driver page's. text is HTML. yes() runs on the blue button.
+// alt = [label, fn]: a second answer. Then both answers are blue and Cancel turns gray.
+let confirmYes = null, confirmAlt = null;
+function ask(color, iconName, title, text, button, yes, alt = null) {
+  $("confirm-top").innerHTML = `<div class="event-icon ${color}">${icon(iconName, 26)}</div>`;
+  $("confirm-title").textContent = title;
+  $("confirm-text").innerHTML = text;
+  $("confirm-yes").textContent = button;
+  $("confirm-cancel").classList.toggle("gray", !!alt);
+  $("confirm-alt").hidden = !alt;
+  $("confirm-alt").textContent = alt ? alt[0] : "";
+  $("confirm-yes").disabled = $("confirm-alt").disabled = false;
+  confirmYes = yes;
+  confirmAlt = alt ? alt[1] : null;
+  $("confirm").hidden = false;
+}
+function closeConfirm() { $("confirm").hidden = true; confirmYes = confirmAlt = null; }
+async function confirmAnswer(fn) {
+  $("confirm-yes").disabled = $("confirm-alt").disabled = true;   // no double click
+  await fn();
+  closeConfirm();
+}
+$("confirm-yes").onclick = () => confirmAnswer(confirmYes);
+$("confirm-alt").onclick = () => confirmAnswer(confirmAlt);
+
+// Link to one run: the live bus page while it's still running, else the past-run page.
+function runHash(doorId, startedAt, endedAt) {
+  return endedAt === null ? `bus/${encodeURIComponent(doorId)}`
+    : `run/${encodeURIComponent(doorId)}/${startedAt}`;
+}
+
+// The bus page. startedAt = null: the bus right now (live). A number: that past
+// run, drawn the same way from what was saved (no route buttons; Resolve still works).
+async function showBus(doorId, startedAt = null) {
+  const past = startedAt !== null;
+  const base = past ? `/run/${encodeURIComponent(doorId)}/${startedAt}` : `/bus/${encodeURIComponent(doorId)}`;
+  const m = await getJSON(base);
+  // Redirects use location.replace so they don't leave a history entry that Back would bounce off.
+  if (!m) { location.replace(past ? `#bus/${encodeURIComponent(doorId)}/history` : "#"); return; }
+  lastBus = m;   // for the Start route pop-up's title
+  resolveUrl = base + "/resolve";
   const enRoute = m.route && m.route.ended_at === null;
+  if (past && enRoute) { location.replace(`#bus/${encodeURIComponent(doorId)}`); return; }   // still running: go live
   const ended = m.route && m.route.ended_at !== null;
 
   // Passenger rows, by group, plus the problems for "Needs attention".
@@ -777,24 +1146,45 @@ async function showBus(doorId) {
       resolved.push(eventRow("gray", iconName, title, text, time,
         `<span class="status"><span class="dot green"></span>${done} ${clock(at)}</span>${by}${clipBtn}`));
     } else {
+      issueInfo[key] = { color, iconName, title, text, button };
       problems.push(eventRow(color, iconName, title, text, time,
-        clipBtn + `<button class="pill-btn small" data-key="${esc(key)}" onclick="resolveIssue(this.dataset.key)">${button}</button>`));
+        clipBtn + `<button class="pill-btn small" data-key="${esc(key)}" onclick="askResolve(this.dataset.key)">${button}</button>`));
     }
   }
+  // Wrong bus: resolved by answering Stayed on / Got off ("Stayed on 7:44 AM" in Resolved),
+  // or cleared by itself when they scan on another bus ("Scanned on Bus 4 7:50 AM").
+  const wrongBus = (s, text, clipBtn) => {
+    if (s.moved_to) {
+      resolved.push(eventRow("gray", "busoff", "Wrong bus", text, s.on_at,
+        `<span class="status"><span class="dot green"></span>Scanned on ${esc(s.moved_to)} ${clock(s.moved_at)}</span>${clipBtn}`));
+      return;
+    }
+    issue(`wrong_bus:${s.user_id}`, "amber", "busoff", "Wrong bus", text, s.on_at, clipBtn,
+          "Resolve", OUTCOME[(m.wrong_bus_outcome || {})[s.user_id]] || "Resolved");
+  };
   const neverOff = (s, title) => issue(`never_off:${s.user_id}`, "red", "usersearch", "Never tapped off",
     `${studentLink(s.user_id, s.name)} <span class="muted">was still on the bus when the route ended. Check the bus.</span>`,
     s.on_at, viewClip(s.on_camera, s.on_at, title), "Mark as dropped off", "Marked dropped off");
-  for (const s of m.on_bus) {
+  // A wrong-bus rider who got off (answered "Got off", or scanned on another bus) never
+  // really rode: left out of every passenger group, only their issue row stays.
+  const gotOff = s => s.got_off || s.outcome === "got_off" || s.moved_to;
+  const triedToBoard = s => wrongBus(s,
+    `${studentLink(s.user_id, s.name)} <span class="muted">tried to board this bus but is not on ${esc(m.route.name || "this route")}</span>`,
+    viewClip(s.on_camera, s.on_at, clipTitle(s.name, "boarded", m.name, clock(s.on_at))));
+  // Wrong-bus riders first in Aboard; everyone else keeps the server's order (sort is stable).
+  for (const s of [...m.on_bus].sort((a, b) => b.wrong_bus - a.wrong_bus)) {
+    if (s.wrong_bus && gotOff(s)) { triedToBoard(s); continue; }   // e.g. answered after the route ended
     const st = s.wrong_bus ? "wrong_bus" : ended ? "left_on_bus" : "aboard";
     const title = clipTitle(s.name, "boarded", m.name, clock(s.on_at));
-    const sub = `On at ${clock(s.on_at)}` + (s.wrong_bus ? " · not on this route" : "");
-    aboard.push(personRow(s.user_id, s.name, sub, st, clip(s.on_camera, s.on_at, title),
+    const sub = `Picked up at ${clock(s.on_at)}` + (s.wrong_bus ? " · not on this route" : "")
+      + (s.outcome === "stayed" ? " · stayed on" : "");
+    aboard.push(personRow(s.user_id, s.name, sub, st, clip(s.on_camera, s.on_at, title) + place(s.on_loc),
                           s.on_override || s.last_override ? "driver" : null));
     if (s.wrong_bus) {
-      issue(`wrong_bus:${s.user_id}`, "red", "busoff", "Wrong bus",
+      wrongBus(s,
         `${studentLink(s.user_id, s.name)} <span class="muted">${ended ? "was still aboard at the end, and is" : "is aboard but"} not on ${esc(m.route.name || "this route")}</span>`,
-        s.on_at, viewClip(s.on_camera, s.on_at, title));
-    } else if (ended) {
+        viewClip(s.on_camera, s.on_at, title));
+    } else if (ended && !s.rode_later) {   // tapped on a bus since: we know they're fine
       neverOff(s, title);
     }
   }
@@ -803,32 +1193,36 @@ async function showBus(doorId) {
       // Still aboard when the route moved to another bus. They tap on again there.
       const title = clipTitle(s.name, "boarded", m.name, clock(s.on_at));
       off.push(personRow(s.user_id, s.name,
-        `On at ${clock(s.on_at)} · moved to ${esc(m.route.transferred_to)} at ${clock(s.transferred_at)}`,
-        "transferred", clip(s.on_camera, s.on_at, title)));
+        `Picked up at ${clock(s.on_at)} · moved to ${esc(m.route.transferred_to)} at ${clock(s.transferred_at)}`,
+        "transferred", clip(s.on_camera, s.on_at, title) + place(s.on_loc)));
       if (s.wrong_bus) {
-        issue(`wrong_bus:${s.user_id}`, "red", "busoff", "Wrong bus",
-          `${studentLink(s.user_id, s.name)} <span class="muted">rode this bus but is not on ${esc(m.route.name || "this route")}</span>`,
-          s.on_at, viewClip(s.on_camera, s.on_at, title));
+        wrongBus(s,
+          `${studentLink(s.user_id, s.name)} <span class="muted">boarded this bus but is not on ${esc(m.route.name || "this route")}</span>`,
+          viewClip(s.on_camera, s.on_at, title));
       }
       continue;
     }
+    if (s.wrong_bus && gotOff(s)) { triedToBoard(s); continue; }   // not in any passenger group
     if (s.marked_off) {
       // Never tapped off; someone pressed "Mark as dropped off". Clip is the boarding scan.
       const title = clipTitle(s.name, "boarded", m.name, clock(s.on_at));
       const who = byDriver.has(`never_off:${s.user_id}`) ? "driver" : "manager";
-      off.push(personRow(s.user_id, s.name, `On at ${clock(s.on_at)} · off at ${clock(s.marked_off)}`,
-        "dropped_off", clip(s.on_camera, s.on_at, title), who));
+      off.push(personRow(s.user_id, s.name, `Picked up at ${clock(s.on_at)} · dropped off at ${clock(s.marked_off)}`,
+        "dropped_off", clip(s.on_camera, s.on_at, title) + place(s.on_loc), who));
       neverOff(s, title);
       continue;
     }
     const title = clipTitle(s.name, "got_off", m.name, clock(s.last_tap));
-    off.push(personRow(s.user_id, s.name, `On at ${clock(s.on_at)} · off at ${clock(s.last_tap)}`,
-      s.wrong_bus ? "wrong_bus" : "dropped_off", clip(s.last_camera, s.last_tap, title),
+    // Location = where they got off (the boarding spot is on the student page).
+    off.push(personRow(s.user_id, s.name,
+      `Picked up at ${clock(s.on_at)} · dropped off at ${clock(s.last_tap)}`
+        + (s.outcome === "stayed" ? " · stayed on" : ""),
+      s.wrong_bus ? "wrong_bus" : "dropped_off", clip(s.last_camera, s.last_tap, title) + place(s.last_loc),
       s.on_override || s.last_override ? "driver" : null));
-    if (s.wrong_bus) {
-      issue(`wrong_bus:${s.user_id}`, "red", "busoff", "Wrong bus",
-        `${studentLink(s.user_id, s.name)} <span class="muted">rode this bus but is not on ${esc(m.route.name || "this route")}</span>`,
-        s.on_at, viewClip(s.on_camera, s.on_at, clipTitle(s.name, "boarded", m.name, clock(s.on_at))));
+    if (s.wrong_bus) {   // stayed on, or not answered yet (got off was handled above)
+      wrongBus(s,
+        `${studentLink(s.user_id, s.name)} <span class="muted">boarded this bus but is not on ${esc(m.route.name || "this route")}</span>`,
+        viewClip(s.on_camera, s.on_at, clipTitle(s.name, "boarded", m.name, clock(s.on_at))));
     }
   }
   for (const s of m.not_boarded) {
@@ -876,7 +1270,9 @@ async function showBus(doorId) {
   const nWaiting = m.not_boarded.length;
   const nTotal = nAboard + nOff + nWaiting;
   const pct = n => nTotal ? (100 * n / nTotal) : 0;
-  const nWrong = m.on_bus.length + m.off_bus.length - nAboard - nOff;
+  // Wrong-bus riders still counted: stayed on (or not answered yet). Ones who got off
+  // (answered "Got off", or scanned on another bus) drop out. Amber part of the bar.
+  const nWrong = [...m.on_bus, ...m.off_bus].filter(s => s.wrong_bus && !gotOff(s)).length;
   // Label and number in one inner span: .status is a flex box, which drops the
   // space before the number if they're separate items.
   const legendItem = (color, label, n) => `<span class="status"><span class="dot ${color}"></span><span>${label} · <span class="num">${n}</span></span></span>`;
@@ -886,151 +1282,376 @@ async function showBus(doorId) {
         <span class="progress-big num">${nAboard + nOff} of ${nTotal}</span><span class="muted">boarded</span>
         <span class="pct num">${Math.round(pct(nAboard + nOff))}%</span>
       </div>
-      ${progressBar(nOff, nAboard, nTotal, ended)}
+      ${progressBar(nOff, nAboard, nTotal, ended, nWrong)}
       <div class="legend">
         ${legendItem("green", "Dropped off", nOff)}
         ${legendItem(ended ? "red" : "blue", ended ? "Still on bus" : "Aboard", nAboard)}
-        ${legendItem("light", ended ? "No show" : "Not boarded yet", nWaiting)}
+        ${legendItem("light", ended ? "Absent" : "Not boarded yet", nWaiting)}
         ${nWrong ? legendItem("amber", "Not on roster", nWrong) : ""}
       </div>
     </section>`;
 
-  // Not en route: a route picker next to "Start route", for when the driver forgot
-  // their card. Normally the driver's card tap starts the route.
-  let startControls = "";
-  if (!enRoute) {
-    const routes = (await getJSON("/routes")) || [];
-    if (!routes.some(r => r.route_id === routePick)) routePick = (routes[0] || {}).route_id || "";
-    const picked = routes.find(r => r.route_id === routePick) || {};
-    startControls = routes.length ? `
-      <div class="route-pick ${routeMenuOpen ? "open" : ""}" id="route-pick">
-        <button class="pill-btn" title="Route to start on this bus" onclick="toggleRouteMenu()">
-          <span class="label">${esc(picked.name || "Pick a route")}</span>${icon("chev", 16)}</button>
-        <div class="dropdown" ${routeMenuOpen ? "" : "hidden"}>
-          ${routes.map(r => `<a class="${r.route_id === routePick ? "selected" : ""}"
-              onclick="pickRoute('${esc(r.route_id)}')">
-            <span class="tick">${r.route_id === routePick ? icon("check", 18) : ""}</span>
-            <span>${esc(r.name)}${r.running_on ? `<div class="sub">Running on ${esc(r.running_on)}</div>` : ""}</span>
-          </a>`).join("")}
-        </div>
-      </div>
-      <button class="pill-btn primary" onclick="routeAction('start')">Start route</button>`
-      : `<span class="muted">No routes. Press Refresh roster.</span>`;
-  }
+  // Header buttons. Routes start with the driver's card. Start route is for a driver
+  // who forgot it and radioed in (drivers can't start routes from the iPad).
+  const historyHash = `#bus/${encodeURIComponent(doorId)}/history`;
+  const actions = past ? "" : `
+    <a class="pill-btn" href="${historyHash}">${icon("clock", 18)}History</a>
+    ${enRoute ? `<button class="pill-btn" onclick="routeAction('end')">End route</button>`
+              : `<button class="pill-btn primary" onclick="openStartRoute()">Start route</button>`}`;
+  // "Manager start": this route was started here, not by the driver's card.
+  const managerStart = m.route && m.route.started_by === "manager" ? `<span class="override">Manager start</span>` : "";
+  // A past run's header says which run it is, instead of "Last scan N min ago".
+  const when = !past ? "" : `<span class="divider"></span><span class="muted">${day(m.route.started_at)} · ${amPmTag(m.route.started_at)} · ${clock(m.route.started_at)} – ${clock(m.route.ended_at)}</span>`;
 
-  const group = (iconName, label, rows) => rows.length
-    ? `<div class="group-box"><div class="group">${icon(iconName, 16)}${label}<span class="count">${rows.length}</span></div>${rows.join("")}</div>` : "";
+  // The route's driver: big photo + name, opens their driver page. Nothing if the
+  // route was started by hand. driver_id is null if the name matches no driver now.
+  const d = m.route && m.route.driver;
+  const driverInner = d ? `${avatar(m.driver_id || "", d, "big")}
+      <div><div class="driver-label">Driver</div><div class="driver-name">${esc(d)}</div></div>` : "";
+  const driverBlock = !d ? "" : m.driver_id
+    ? `<a class="head-driver" href="#driver/${encodeURIComponent(m.driver_id)}">${driverInner}</a>`
+    : `<div class="head-driver">${driverInner}</div>`;
+
+  // color: same as the status dots (blue aboard, red still on bus, amber absent, "" = gray)
+  const group = (iconName, label, rows, color = "") => rows.length
+    ? `<div class="group-box"><div class="group ${color}">${icon(iconName, 16)}${label}<span class="count">${rows.length}</span></div>${rows.join("")}</div>` : "";
 
   $("page").innerHTML = `
     <section class="panel head-panel">
-      ${backButton("#", "All buses")}
+      ${backButton(past ? historyHash : "#")}
       <img class="bus-badge" src="/bus.png" alt="">
       <div class="head-text">
-        <div class="head-title">${esc(m.name)}</div>
+        <div class="head-title">${esc(m.name)}${past ? ` <span class="muted">· Past route</span>` : ""}</div>
         <div class="status-line">
-          ${routeStatus(m.route)}
-          ${m.route && m.route.driver ? `<span class="divider"></span><span class="muted">Driver ${esc(m.route.driver)}</span>` : ""}
-          ${m.route ? `<span class="divider"></span><span class="muted">${lastScan}</span>` : ""}
-          ${m.route ? `<span class="divider"></span><span class="muted">${m.roster.length} on route</span>` : ""}
+          ${routeStatus(m.route)}${managerStart}
+          ${when}
+          ${m.route && !past ? `<span class="divider"></span><span class="muted">${lastScan}</span>` : ""}
         </div>
       </div>
-      <div class="head-actions">
-        ${enRoute ? `<button class="pill-btn" onclick="routeAction('end')">End route</button>` : startControls}
-      </div>
+      ${driverBlock}
+      <div class="head-actions">${actions}</div>
     </section>
     ${progress}
     ${attention}
     <section class="panel">
       <div class="panel-head"><h2>Passengers</h2>
         <span class="hint">Click a student for their history · camera for the scan clip</span></div>
-      ${group("bus", ended ? "Still on bus" : "Aboard", aboard)}
-      ${group("people", ended ? "No show" : "Not boarded yet", waiting)}
+      ${group("bus", ended ? "Still on bus" : "Aboard", aboard, ended ? "red" : "blue")}
+      ${group("people", ended ? "Absent" : "Not boarded yet", waiting, ended ? "amber" : "gray")}
       ${off.length ? `<details class="group-box" ${droppedOpen ? "open" : ""} ontoggle="droppedOpen = this.open">
-          <summary class="group">${icon("chev", 16)}Dropped off<span class="count">${off.length}</span></summary>${off.join("")}
+          <summary class="group green">${icon("chev", 16)}Dropped off<span class="count">${off.length}</span></summary>${off.join("")}
         </details>` : ""}
       ${aboard.length + waiting.length + off.length ? `<div style="height:12px"></div>`
         : `<div class="empty-state">No roster and no scans yet.</div>`}
     </section>`;
 }
 
-let routePick = "";   // the route picked next to "Start route" (kept across redraws)
-let routeMenuOpen = false;
-
-function toggleRouteMenu() { routeMenuOpen = !routeMenuOpen; refresh(); }
-function pickRoute(routeId) { routePick = routeId; routeMenuOpen = false; refresh(); }
-
-// Click anywhere outside the picker closes its menu.
-document.addEventListener("click", e => {
-  if (routeMenuOpen && !e.target.closest("#route-pick")) { routeMenuOpen = false; refresh(); }
-});
+// Start route, for a driver who forgot their card and radioed in. Pick the route
+// (each with its driver), confirm, done: the run is saved with that driver and
+// "Manager start", and the driver's iPad opens this bus with an End route button.
+let startRoutes = [];
+let lastBus = null;   // the bus page's last /bus/<id>, set in showBus
+async function openStartRoute() {
+  startRoutes = (await getJSON("/routes")) || [];
+  const busName = lastBus ? lastBus.name : "this bus";
+  $("start-route-title").textContent = `Start a route on ${busName}`;
+  $("start-route-list").innerHTML = startRoutes.map((r, i) => `
+    <div class="contact start-row" onclick="pickStartRoute(${i})">
+      ${avatar(r.driver_ids[0] || "", r.drivers[0] || r.name)}
+      <div><div class="contact-name">${esc(r.name)}</div>
+        <div class="sub">${r.drivers.length ? esc(r.drivers.join(", ")) : "No driver"} · ${Object.keys(r.roster).length} students${r.running_on ? ` · running on ${esc(r.running_on)}, moves here` : ""}</div></div>
+    </div>`).join("") || `<div class="empty-state">No routes yet. Press Refresh roster.</div>`;
+  $("start-route").hidden = false;
+}
+function pickStartRoute(i) {
+  const r = startRoutes[i];
+  const doorId = location.hash.slice("#bus/".length);
+  const busName = lastBus ? lastBus.name : "this bus";
+  $("start-route").hidden = true;
+  ask("green", "bus", `Start ${r.name} on ${busName}?`,
+      `Only when ${r.drivers[0] ? esc(r.drivers[0]) : "the driver"} radios in without their card. Their iPad opens this bus, and they can end the route from it.`,
+      "Start route", async () => {
+        const res = await fetch(`/bus/${doorId}/route/start`, { method: "POST",
+          headers: { "Content-Type": "application/json" }, body: JSON.stringify({ route_id: r.route_id }) });
+        if (!res.ok) showToast(false, (await res.json()).error);
+        refresh();
+      });
+}
 
 async function routeAction(action) {
   const doorId = location.hash.slice("#bus/".length);
-  const r = await fetch(`/bus/${doorId}/route/${action}`, {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ route_id: routePick }),
-  });
+  const r = await fetch(`/bus/${doorId}/route/${action}`, { method: "POST" });
   if (!r.ok) alert((await r.json()).error);
   refresh();
 }
 
+// ------------------------------------------------- page: bus history ----
+
+// Every run on one bus, newest first. Same columns as a driver's page, plus the driver.
+async function showBusHistory(doorId) {
+  const h = await getJSON(`/bus/${encodeURIComponent(doorId)}/runs`);
+  if (!h) { location.replace("#"); return; }
+  const rows = h.runs.map(r => `
+    <tr class="link" onclick="location.hash='${runHash(r.door_id, r.started_at, r.ended_at)}'">
+      <td>${day(r.started_at)}</td>
+      <td>${amPmTag(r.started_at)}</td>
+      <td>${esc(r.route_name || "—")}</td>
+      <td>${r.driver ? esc(r.driver) : `<span class="muted">—</span>`}</td>
+      <td class="num">${clock(r.started_at)}</td>
+      <td class="num">${runEnd(r)}</td>
+      <td class="num">${r.riders}</td>
+      <td>${issueCounts(r.issues)}</td>
+      <td class="run-chev">${icon("chev", 16)}</td>
+    </tr>`).join("");
+  $("page").innerHTML = `
+    <section class="panel head-panel">
+      ${backButton(`#bus/${encodeURIComponent(doorId)}`)}
+      <img class="bus-badge" src="/bus.png" alt="">
+      <div class="head-text">
+        <div class="head-title">${esc(h.name)} <span class="muted">· History</span></div>
+        <div class="status-line"><span class="muted">${h.runs.length} ${h.runs.length === 1 ? "route" : "routes"} on this bus</span></div>
+      </div>
+    </section>
+    <section class="panel runs-panel">
+      <div class="panel-head"><h2>Routes</h2><span class="count">${h.runs.length}</span>
+        <span class="hint">Newest first · click a route to see it</span>${exportLink("bus", doorId, "on this bus")}</div>
+      ${rows ? `<table class="runs"><thead><tr><th>Date</th><th>AM/PM</th><th>Route</th><th>Driver</th><th>Start</th><th>End</th>
+                 <th>Riders</th><th>Issues</th><th></th></tr></thead><tbody>${rows}</tbody></table>`
+             : `<div class="empty-state">No routes on this bus yet.</div>`}
+    </section>`;
+}
+
+// End column of a run list: "En route", the end time, or the end time + where it moved.
+function runEnd(r) {
+  return r.ended_at === null ? liveStatus("En route")
+    : r.transferred_to ? `${clock(r.ended_at)}<div class="sub">Transferred to ${esc(r.transferred_to)}</div>`
+    : clock(r.ended_at);
+}
+
 // ----------------------------------------------------- page: student ----
+
+// "Mark as dropped off" from the student page. Same key as the bus page's button;
+// /run/... works for a bus's current route too (find_run in app.py).
+let studentNeverOff = null;   // {name, user_id, rides}, set by showStudent
+function askMarkOff(i) {
+  const { name, user_id, rides } = studentNeverOff;
+  const r = rides[i];
+  ask("red", "usersearch", "Mark as dropped off?",
+      `<b>${esc(name)}</b> was still on ${esc(routeBus(r))} when the route ended (${day(r.route_started)}).`,
+      "Mark as dropped off", async () => {
+        await fetch(`/run/${encodeURIComponent(r.door_id)}/${r.route_started}/resolve`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ key: `never_off:${user_id}` }),
+        });
+        showStudent(user_id);
+      });
+}
+
+// After a history row's status: how its issue was settled. " · Resolved Dec 3 7:44 AM",
+// or for a wrong bus " · Stayed on Dec 3 7:44 AM" / " · Got off …" / " · Scanned on Bus 4".
+function resolvedNote(r) {
+  if (r.moved_to) return ` <span class="muted">· Scanned on ${esc(r.moved_to)}</span>`;
+  if (!r.resolved_at) return "";
+  return ` <span class="muted">· ${OUTCOME[r.outcome] || "Resolved"} ${day(r.resolved_at)} ${clock(r.resolved_at)}</span>`;
+}
 
 // "Route 12 · Bus 3" for a history row; just the bus for routes from before routes existed.
 function routeBus(r) { return r.route_name ? `${r.route_name} · ${r.bus_name}` : r.bus_name; }
 
 async function showStudent(userId) {
   const s = await getJSON(`/student/${encodeURIComponent(userId)}`);
-  if (!s) { location.hash = "students"; return; }
+  if (!s) { location.replace("#students"); return; }
 
-  // Where they are right now: first row of `now` (server puts "aboard" first).
-  const now = s.now[0];
-  const nowText = now
-    ? `${status(now.status)}<span class="muted">${esc(routeBus(now))}${now.on ? " since " + clock(now.on) : ""}</span>`
-    : `<span class="status muted"><span class="dot gray"></span>Not on an active route</span>`;
 
-  const rides = s.history.filter(r => r.on && r.status !== "rejected").length;
-  const noShows = s.history.filter(r => r.status === "no_show").length;
-  const flags = s.history.filter(r => FLAGGED.includes(r.status)).length;
-
-  const rows = s.history.map(r => `
-    <tr class="link" onclick="location.hash='bus/${encodeURIComponent(r.door_id)}'">
-      <td>${day(r.route_started)}</td>
+  // One table row per ride. The current route leaves out the date (it's today).
+  // tint: rows in the panels above History get a light status-color background.
+  // action: an extra last cell (the "Mark as dropped off" button).
+  const rideRow = (r, withDate, tint = false, action = null) => `
+    <tr class="link${tint ? " tint-" + STATUS[r.status][1] : ""}" onclick="location.hash='${runHash(r.door_id, r.route_started, r.route_ended)}'">
+      ${withDate ? `<td>${day(r.route_started)}</td>` : ""}
       <td><div class="cell"><img class="bus-badge small" src="/bus.png" alt="">${esc(routeBus(r))}</div></td>
       <td>${amPmTag(r.route_started)}</td>
       <td class="num">${r.on ? clock(r.on) + clip(r.on_camera, r.on,
-        clipTitle(s.name, r.status === "rejected" ? "rejected" : "boarded", r.bus_name, `${day(r.on)} ${clock(r.on)}`)) : "—"}</td>
+        clipTitle(s.name, r.status === "rejected" ? "rejected" : "boarded", r.bus_name, `${day(r.on)} ${clock(r.on)}`))
+        + place(r.on_loc) : "—"}</td>
       <td class="num">${r.off ? clock(r.off) + clip(r.off_camera, r.off,
-        clipTitle(s.name, "got_off", r.bus_name, `${day(r.off)} ${clock(r.off)}`)) : "—"}</td>
-      <td>${status(r.status, r.override)}${r.resolved_at ? ` <span class="muted">· Resolved ${day(r.resolved_at)} ${clock(r.resolved_at)}</span>` : ""}</td>
-    </tr>`).join("");
+        clipTitle(s.name, "got_off", r.bus_name, `${day(r.off)} ${clock(r.off)}`))
+        + place(r.off_loc) : "—"}</td>
+      <td>${status(r.status, r.override)}${resolvedNote(r)}</td>
+      ${action === null ? "" : `<td class="action">${action}</td>`}
+    </tr>`;
+
+  // Unresolved "never tapped off" rides go in their own red panel at the top,
+  // running routes in "Current route"; History is the rest of the finished routes.
+  // (A marked-off ride comes back as "dropped_off", so it drops back into History.)
+  // Only while it's still their latest news: once they tap on any bus after,
+  // it's just history (rode_later, worked out by the server).
+  const isOpen = r => r.status === "left_on_bus" && !r.rode_later;
+  const neverOff = s.history.filter(isOpen);
+  const past = s.history.filter(r => r.route_ended && !isOpen(r));
+  const rows = past.map(r => rideRow(r, true)).join("");
+  // Next to the History heading: bubbles "6 rides" and, if any, "1 absence" / "3 absences" (amber, like the Absent status).
+  const rides = past.filter(r => r.on && r.status !== "rejected").length;
+  const noShows = past.filter(r => r.status === "no_show").length;
+  const historyCounts = `<span class="count${rides ? " green" : ""}">${rides} ${rides === 1 ? "ride" : "rides"}</span>`
+    + (noShows ? `<span class="count amber">${noShows} ${noShows === 1 ? "absence" : "absences"}</span>` : "");
+  studentNeverOff = { name: s.name, user_id: s.user_id, rides: neverOff };
+  const markOff = r => `<button class="pill-btn small"
+      onclick="event.stopPropagation(); askMarkOff(${neverOff.indexOf(r)})">Mark as dropped off</button>`;
+  const neverOffPanel = neverOff.length ? `
+    <section class="panel">
+      <div class="panel-head"><h2>Never tapped off</h2><span class="count">${neverOff.length}</span></div>
+      <table class="current"><thead><tr><th>Date</th><th>Route · bus</th><th>AM/PM</th><th>On</th><th>Off</th><th>Status</th><th></th></tr></thead>
+        <tbody>${neverOff.map(r => rideRow(r, true, true, markOff(r))).join("")}</tbody></table>
+    </section>` : "";
+  const currentPanel = s.now.length ? `
+    <section class="panel">
+      <div class="panel-head"><h2>Current route</h2><span class="live-big">${liveStatus("Live")}</span></div>
+      <table class="current"><thead><tr><th>Route · bus</th><th>AM/PM</th><th>On</th><th>Off</th><th>Status</th></tr></thead>
+        <tbody>${s.now.map(r => rideRow(r, false, true)).join("")}</tbody></table>
+    </section>` : "";
 
   $("page").innerHTML = `
     <section class="panel head-panel">
-      ${backButton("#students", "All students")}
+      ${backButton("#students")}
       ${avatar(s.user_id, s.name, "big")}
       <div class="head-text">
         <div class="head-title">${esc(s.name)}</div>
-        <div class="status-line">
-          ${nowText}
-          <span class="divider"></span>
-          <span class="muted">${s.routes.length ? "On " + esc(s.routes.join(", ")) : "Not on a route"}</span>
-        </div>
+        ${contactsLink(s)}
+      </div>
+      <div class="head-driver">
+        <img class="bus-badge" src="/bus.png" alt="">
+        <div><div class="driver-label">Assigned to</div>
+          <div class="driver-name">${s.routes.length ? esc(s.routes.join(", ")) : `<span class="muted">None</span>`}</div></div>
       </div>
     </section>
-    <div class="cards">
-      ${iconCard("bus", rides ? "green" : "gray", "Rides", rides)}
-      ${iconCard("close", noShows ? "red" : "gray", "No shows", noShows)}
-      ${iconCard("warn", flags ? "red" : "gray", "Flags", flags)}
-      ${iconCard("list", "gray", "Entries", s.history.length)}
-    </div>
+    ${neverOffPanel}
+    ${currentPanel}
     <section class="panel">
-      <div class="panel-head"><h2>Ridership history</h2><span class="count">${s.history.length}</span>
-        <span class="hint">Newest first · click a row for that bus</span></div>
+      <div class="panel-head"><h2>History</h2>${historyCounts}
+        <span class="hint">Newest first · click a row for that route</span>${exportLink("student", s.user_id, "for this student")}</div>
       ${rows ? `<table><thead><tr><th>Date</th><th>Route · bus</th><th>AM/PM</th><th>On</th><th>Off</th><th>Status</th></tr></thead>
                <tbody>${rows}</tbody></table>`
              : `<div class="empty-state">No rides recorded yet.</div>`}
     </section>`;
+}
+
+// ------------------------------------------------ parent numbers ----
+// From the CSV upload (Students page). Display only: uploaded numbers never get texts.
+// A green dot = a number that does get texts (consent recorded in parents.json by hand).
+
+// "+18085550123" -> "(808) 555-0123"
+function prettyPhone(p) { return /^\+1\d{10}$/.test(p) ? `(${p.slice(2, 5)}) ${p.slice(5, 8)}-${p.slice(8)}` : p; }
+
+// Under the student's name: "3 contacts ›", or "No contacts" (gray, not a link).
+// Clicking opens the contacts pop-up with every number.
+let contactsOf = null;   // the student on screen, for openContacts
+function contactsLink(s) {
+  contactsOf = s;
+  const n = s.parents.length;
+  if (!n) return `<div class="sub" style="margin-top: 4px">No contacts</div>`;
+  return `<button class="contacts-link" onclick="openContacts()">${n} ${n === 1 ? "contact" : "contacts"}${icon("chev", 16)}</button>`;
+}
+// One row per number: initials, guardian name, phone. A small "Texts" tag on
+// the numbers that get texts (consent set by hand in parents.json).
+function openContacts() {
+  const s = contactsOf;
+  $("contacts-title").textContent = `${s.name}'s contacts`;
+  $("contacts-list").innerHTML = s.parents.map(p => `
+    <div class="contact">
+      <div class="avatar">${esc(initials(p.guardian || "?"))}</div>
+      <div><div class="contact-name">${p.guardian ? esc(p.guardian) : `<span class="muted">No name</span>`}${p.consent ? `<span class="override">Texts</span>` : ""}</div>
+        <div class="sub num">${esc(prettyPhone(p.phone))}</div></div>
+    </div>`).join("");
+  $("contacts").hidden = false;
+}
+
+// CSV upload: drop or pick a file -> the server checks every row -> preview -> Save.
+let csvText = "";
+function openImport() {
+  csvText = "";
+  showDropZone(null);
+  $("import-error").textContent = "";
+  $("import-preview").innerHTML = "";
+  $("import-save").disabled = true;
+  $("import-card").classList.remove("wide");
+  $("import").hidden = false;
+}
+function closeImport() { $("import").hidden = true; }
+// The drop zone: big "Drag a CSV..." until a file is picked, then one line with its name.
+function showDropZone(fileName) {
+  const pick = `<a onclick="$('csv-file').click()">${fileName ? "Choose a different file" : "select from computer."}</a>`;
+  $("import-drop").classList.toggle("has-file", !!fileName);
+  $("import-drop-text").innerHTML = fileName ? `<b>${esc(fileName)}</b><br>${pick}`
+    : `Drag a CSV with parent phone numbers or<br>${pick}`;
+}
+// Dropping a file anywhere else on the page would make the browser open it instead.
+window.addEventListener("dragover", e => e.preventDefault());
+window.addEventListener("drop", e => e.preventDefault());
+
+async function useCsv(file) {
+  if (!file) return;
+  $("import-save").disabled = true;
+  $("import-preview").innerHTML = "";
+  $("import-card").classList.remove("wide");
+  if (!/\.csv$/i.test(file.name)) {
+    showDropZone(null);
+    $("import-error").textContent = `${file.name} isn't a .csv file.`;
+    return;
+  }
+  csvText = await file.text();
+  showDropZone(file.name);
+  const r = await fetch("/parents/preview", { method: "POST", body: csvText });
+  const body = await r.json();
+  $("import-error").textContent = r.ok ? "" : body.error;
+  if (!r.ok) return;
+  // Problems first, so they're seen before Save.
+  const rows = [...body.rows].sort((a, b) => !!b.problem - !!a.problem || a.line - b.line);
+  // Short label in the cell; the full reason shows on hover.
+  const result = r => r.problem
+    ? `<span class="status tip"><span class="dot red"></span>${esc(r.problem)}
+        <span class="tip-card"><span class="preview-row">
+          <span class="preview-icon red">${icon("warn", 16)}</span>
+          <span class="preview-text"><b>${esc(r.problem)}</b><br>${esc(r.detail)}<br>
+            <span class="muted">Line ${r.line} won't be saved.</span></span></span></span></span>`
+    : r.texts_on ? `<span class="status"><span class="dot gray"></span>Already on file</span>`
+    : `<span class="status"><span class="dot green"></span>Valid</span>`;
+  if (!rows.length) {
+    $("import-error").textContent = "No phone numbers in this file.";
+    return;
+  }
+  const n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+  $("import-card").classList.add("wide");
+  $("import-preview").innerHTML = `
+    <div class="upload-summary">${n(body.added + body.kept_rows, "number", "numbers")} for ${n(body.students, "student", "students")}.`
+    + (body.problems ? ` <span class="red-text">${n(body.problems, "row has a problem", "rows have problems")} and won't be saved.</span>` : "")
+    + (body.replaced ? ` Replaces the ${n(body.replaced, "number", "numbers")} from your last upload.` : "") + `</div>
+    <div class="upload-table"><table>
+      <thead><tr><th>Line</th><th>Student</th><th>Guardian</th><th>Phone</th><th>Result</th></tr></thead>
+      <tbody>${rows.map(r => `<tr>
+        <td class="num muted">${r.line}</td><td class="strong">${esc(r.name || r.user_id)}</td>
+        <td>${esc(r.guardian)}</td><td class="num">${esc(prettyPhone(r.phone))}</td><td>${result(r)}</td></tr>`).join("")}
+      </tbody></table></div>`;
+  $("import-save").disabled = body.students === 0;
+}
+async function saveCsv() {
+  $("import-save").disabled = true;
+  const r = await fetch("/parents/import", { method: "POST", body: csvText });
+  const body = await r.json();
+  closeImport();
+  const n = body.added + body.kept_rows;   // same count as the preview's summary line
+  showToast(r.ok, r.ok ? `Added ${n} parent ${n === 1 ? "number" : "numbers"} for ${body.students} ${body.students === 1 ? "student" : "students"}`
+                       : `Upload failed: ${body.error}`);
+  if (r.ok) refresh();   // the page behind shows the new numbers
+}
+
+// Small card at the bottom of the screen for a few seconds: green check, or red warning.
+let toastTimer = null;
+function showToast(ok, text) {
+  $("toast-card").innerHTML = `<span class="preview-icon ${ok ? "green" : "red"}">${icon(ok ? "check" : "warn", 16)}</span>${esc(text)}`;
+  $("toast").hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $("toast").hidden = true; }, 4000);
 }
 
 // ---------------------------------------------------- page: students ----
@@ -1052,7 +1673,8 @@ function showStudents() {
   $("page").innerHTML = `
     <section class="panel">
       <div class="panel-head"><h2>Students</h2><span class="count">${list.length} of ${students.length}</span>
-        <span class="hint">Type in the search bar to filter</span></div>
+        <span class="spacer"></span>
+        <button class="pill-btn small" onclick="openImport()">Upload parent numbers</button></div>
       ${rows ? `<table><thead><tr><th>Student</th><th>Route</th></tr></thead><tbody>${rows}</tbody></table>`
              : `<div class="empty-state">No students match.</div>`}
     </section>`;
@@ -1065,66 +1687,87 @@ function liveStatus(text) {
   return `<span class="status"><span class="dot green pulse" style="animation-delay:-${(Date.now() % 1600) / 1000}s"></span>${text}</span>`;
 }
 
+// Today on a driver card, always one line: "☀ AM ●  ☾ PM ●".
+// Pulsing green dot = driving now, green check = drove, gray dot = no run yet.
+// Several runs in one half (a breakdown transfer) still make one mark. Times on hover.
+function todaySlots(runs) {
+  return `<div class="today-run">` + ["AM", "PM"].map(half => {
+    const mine = runs.filter(r => amPm(r.started_at) === half);
+    const driving = mine.some(r => r.ended_at === null);
+    const dot = driving ? `<span class="dot green pulse" style="animation-delay:-${(Date.now() % 1600) / 1000}s"></span>`
+      : mine.length ? `<span class="done">${icon("check", 16)}</span>`
+      : `<span class="dot gray"></span>`;
+    const tip = !mine.length ? "No run" : mine.map(r =>
+      `${clock(r.started_at)} – ${r.ended_at === null ? "now" : clock(r.ended_at)} · ${r.bus_name}`).join("\n");
+    const tag = `<span class="ampm">${icon(half === "AM" ? "sun" : "moon", 15)}${half}</span>`;   // same as amPmTag
+    return `<span class="today-slot" title="${esc(tip)}">${tag}${dot}</span>`;
+  }).join("") + `</div>`;
+}
+
 async function showDrivers() {
   const drivers = (await getJSON("/drivers")) || [];
-  const rows = drivers.map(d => {
+  const cards = drivers.map(d => {
     const r = d.last_run;
-    const last = !r ? `<span class="muted">Never</span>`
-      : r.ended_at === null ? liveStatus(`Driving now · ${esc(r.bus_name)}`)
-      : `${day(r.started_at)} · ${amPmTag(r.started_at)} <span class="muted">· ${esc(r.bus_name)}</span>`;
+    const now = r && r.ended_at === null ? liveStatus(`Driving now · ${esc(r.bus_name)}`)
+      : r ? `<span class="status muted"><span class="dot gray"></span>Last drove ${
+              day(r.ended_at) === day(Date.now() / 1000) ? `today, ${clock(r.ended_at)}` : day(r.ended_at)}</span>`
+      : `<span class="status muted"><span class="dot gray"></span>Never driven</span>`;
+    // Unresolved issues on today's runs only; older ones stay on the driver's page.
+    const issues = !d.today.length ? `<span class="muted">No runs</span>`
+      : d.issues_today ? `<span class="status"><span class="dot red"></span>${d.issues_today} open</span>`
+      : `<span class="status" style="color:var(--green)">${icon("check", 16)}&nbsp;None</span>`;
     return `
-    <tr class="link" onclick="location.hash='driver/${encodeURIComponent(d.user_id)}'">
-      <td><div class="cell">${avatar(d.user_id, d.name, "small")}<span class="strong">${esc(d.name)}</span></div></td>
-      <td>${d.route_name ? esc(d.route_name) : `<span class="muted">No route</span>`}</td>
-      <td>${last}</td>
-    </tr>`;
+    <div class="driver-card" onclick="location.hash='driver/${encodeURIComponent(d.user_id)}'">
+      ${avatar(d.user_id, d.name, "huge")}
+      <div class="name">${esc(d.name)}</div>
+      <div class="now">${now}</div>
+      <dl>
+        <div><dt>Route</dt><dd>${d.route_name ? esc(d.route_name) : `<span class="muted">No route</span>`}</dd></div>
+        <div><dt>Today</dt><dd>${todaySlots(d.today)}</dd></div>
+        <div><dt>Issues today</dt><dd>${issues}</dd></div>
+      </dl>
+    </div>`;
   }).join("");
   $("page").innerHTML = `
     <section class="panel">
       <div class="panel-head"><h2>Drivers</h2><span class="count">${drivers.length}</span>
         <span class="hint">Click a driver for their routes</span></div>
-      ${rows ? `<table><thead><tr><th>Driver</th><th>Route</th><th>Last drove</th></tr></thead><tbody>${rows}</tbody></table>`
-             : `<div class="empty-state">No drivers. Press Refresh roster.</div>`}
-    </section>`;
+    </section>
+    ${cards ? `<div class="driver-grid">${cards}</div>`
+            : `<section class="panel"><div class="empty-state">No drivers. Press Refresh roster.</div></section>`}`;
 }
 
 // Issue types on a run, in the order shown: [label, icon, color]. Same icons as Needs attention.
 const ISSUE_KINDS = {
-  wrong_bus: ["Wrong bus", "busoff", "red"],
+  wrong_bus: ["Wrong bus", "busoff", "amber"],
   card:      ["Rejected card", "card", "amber"],   // rejected or unknown card
   never_off: ["Never tapped off", "usersearch", "red"],
 };
-const openRuns = new Set();   // runs expanded on the driver page (kept across redraws)
-function toggleRun(key) { openRuns.has(key) ? openRuns.delete(key) : openRuns.add(key); refresh(); }
 
-// "2 Wrong bus · 1 resolved", one line per type. Colored while any is still open.
+// One line in run lists: "3 issues to review" (red if anyone was left on the bus),
+// "All resolved", or "None". Hover shows "2 Wrong bus · 1 resolved", one row per type;
+// click the row for the issues themselves.
 function issueCounts(issues) {
   if (!issues.length) return `<span class="attn green">${icon("check", 18)}<span class="attn-text">None</span></span>`;
-  return `<div class="issue-counts">` + Object.entries(ISSUE_KINDS).map(([kind, [label, iconName, color]]) => {
+  const open = issues.filter(i => !i.resolved_at);
+  const summary = open.length
+    ? `<span class="attn ${open.some(i => i.kind === "never_off") ? "red" : "amber"}">${icon("warn", 18)}<span class="num">${open.length}</span>
+         <span class="attn-text">${open.length === 1 ? "issue" : "issues"} to review</span></span>`
+    : `<span class="attn muted">${icon("check", 18)}<span class="attn-text">All resolved</span></span>`;
+  const rows = Object.entries(ISSUE_KINDS).map(([kind, [label, iconName, color]]) => {
     const all = issues.filter(i => i.kind === kind);
     if (!all.length) return "";
     const done = all.filter(i => i.resolved_at).length;
-    return `<div class="attn ${done < all.length ? color : "muted"}">${icon(iconName, 16)}<span class="num">${all.length}</span>
-      <span class="attn-text">${label}${done ? ` · ${done} resolved` : ""}</span></div>`;
-  }).join("") + `</div>`;
-}
-
-// One issue in an expanded run, styled like a Needs attention row (gray once resolved).
-function runIssueRow(i, routeName) {
-  const [, iconName, color] = ISSUE_KINDS[i.kind];
-  const who = i.user_id ? studentLink(i.user_id, i.who) : "<b>Unknown card</b>";
-  const what = i.kind === "wrong_bus" ? `tried to ride this bus but is not on ${esc(routeName || "this route")}`
-    : i.kind === "never_off" ? "was still on the bus when the route ended"
-    : i.user_id ? "scan was rejected" : "is not linked to any student";
-  const end = i.resolved_at
-    ? `<span class="status"><span class="dot green"></span>Resolved ${day(i.resolved_at)} ${clock(i.resolved_at)}</span>`
-    : `<span class="status muted"><span class="dot ${color}"></span>Not resolved</span>`;
-  return eventRow(i.resolved_at ? "gray" : color, iconName, esc(i.title), `${who} <span class="muted">${what}</span>`, i.time, end);
+    return `<div class="preview-row"><span class="preview-icon ${done < all.length ? color : "gray"}">${icon(iconName, 16)}</span>
+      <span class="preview-text"><b>${all.length}</b> ${label}${done ? ` <span class="muted">· ${done} resolved</span>` : ""}</span></div>`;
+  }).join("");
+  return `<span class="attn-wrap">${summary}
+    <div class="preview">${rows}</div></span>`;
 }
 
 async function showDriver(userId) {
   const d = await getJSON(`/drivers/${encodeURIComponent(userId)}`);
-  if (!d) { location.hash = "drivers"; return; }
+  if (!d) { location.replace("#drivers"); return; }
 
   const now = d.runs.find(r => r.ended_at === null);
   const last = d.runs[0];
@@ -1132,34 +1775,21 @@ async function showDriver(userId) {
     : last ? `<span class="status muted"><span class="dot gray"></span><span>Last drove ${day(last.started_at)} · ${amPmTag(last.started_at)}</span></span>`
     : `<span class="status muted"><span class="dot gray"></span>No routes driven yet</span>`;
 
-  const rows = d.runs.map(r => {
-    const key = `${r.door_id}:${r.started_at}`;
-    const running = r.ended_at === null;
-    const open = !running && openRuns.has(key);
-    const end = running ? liveStatus("En route")
-      : r.transferred_to ? `${clock(r.ended_at)}<div class="sub">Transferred to ${esc(r.transferred_to)}</div>`
-      : clock(r.ended_at);
-    const click = running ? `location.hash='bus/${encodeURIComponent(r.door_id)}'` : "toggleRun(this.dataset.run)";
-    const detail = !open ? "" : `<tr class="run-detail"><td colspan="8">
-        ${r.issues.length ? r.issues.map(i => runIssueRow(i, r.route_name)).join("")
-          : eventRow("green", "check", "All clear", `<span class="muted">No issues on this route.</span>`, null, "")}
-      </td></tr>`;
-    return `
-    <tr class="link ${open ? "open" : ""}" data-run="${esc(key)}" onclick="${click}">
+  const rows = d.runs.map(r => `
+    <tr class="link" onclick="location.hash='${runHash(r.door_id, r.started_at, r.ended_at)}'">
       <td>${day(r.started_at)}</td>
       <td>${amPmTag(r.started_at)}</td>
       <td><div class="cell"><img class="bus-badge small" src="/bus.png" alt="">${esc(routeBus(r))}</div></td>
       <td class="num">${clock(r.started_at)}</td>
-      <td class="num">${end}</td>
+      <td class="num">${runEnd(r)}</td>
       <td class="num">${r.riders}</td>
       <td>${issueCounts(r.issues)}</td>
-      <td class="run-chev" title="${running ? "Open this bus" : "Show issues"}">${icon("chev", 16)}</td>
-    </tr>${detail}`;
-  }).join("");
+      <td class="run-chev">${icon("chev", 16)}</td>
+    </tr>`).join("");
 
   $("page").innerHTML = `
     <section class="panel head-panel">
-      ${backButton("#drivers", "All drivers")}
+      ${backButton("#drivers")}
       ${avatar(d.user_id, d.name, "big")}
       <div class="head-text">
         <div class="head-title">${esc(d.name)}</div>
@@ -1172,11 +1802,263 @@ async function showDriver(userId) {
     </section>
     <section class="panel runs-panel">
       <div class="panel-head"><h2>Routes driven</h2><span class="count">${d.runs.length}</span>
-        <span class="hint">Newest first · click a running route for its bus, any other for its issues</span></div>
+        <span class="hint">Newest first · click a route to see it</span>${exportLink("driver", d.user_id, "on this driver's routes")}</div>
       ${rows ? `<table class="runs"><thead><tr><th>Date</th><th>AM/PM</th><th>Route · bus</th><th>Start</th><th>End</th>
                  <th>Riders</th><th>Issues</th><th></th></tr></thead><tbody>${rows}</tbody></table>`
              : `<div class="empty-state">No routes driven yet. A route counts here when this driver's card starts it.</div>`}
     </section>`;
+}
+
+// ----------------------------------------------------- page: reports ----
+// Two tabs: Trips (#reports, one row per student per route run) and Routes
+// (#reports/routes, one row per run). Filters stay set when you switch tabs;
+// each change reloads the table. Export downloads the same filters as a CSV.
+// Not redrawn every 2 s like the other pages: that would close an open menu.
+
+const REPORT_DEFAULTS = { range: "30d", start: "", end: "", bus: "", route: "", driver: "", result: "", q: "" };
+let report = { ...REPORT_DEFAULTS };
+let reportKind = "trips";
+let reportOptions = { buses: [], routes: [], drivers: [] };   // what the menus list (/reports/options)
+let reportLoad = 0;        // bumped on every load, so a slow older answer is ignored
+let reportTyping = null;   // waits for a pause in typing before searching
+const REPORT_LIMIT = 1000; // rows drawn on screen; Export has them all
+
+// Same choices as Command. Custom = two date boxes, any distance back.
+const RANGES = [["1h", "Past hour"], ["24h", "Past 24 hours"], ["7d", "Past 7 days"], ["30d", "Past 30 days"],
+                ["1y", "Past Year"], ["custom", "Custom..."]];
+const RESULTS = [["open", "Open issues"], ...["dropped_off", "aboard", "not_boarded", "no_show", "left_on_bus",
+  "transferred", "wrong_bus", "rejected", "unknown_card"].map(s => [s, STATUS[s][0]])];
+
+// The filters as a query string, for both the table and Export.
+function reportQuery() {
+  const q = new URLSearchParams();
+  for (const [key, value] of Object.entries(report)) {
+    if (!value) continue;
+    if ((key === "start" || key === "end") && report.range !== "custom") continue;
+    if ((key === "result" || key === "q") && reportKind !== "trips") continue;   // Trips only
+    q.set(key, value);
+  }
+  return q.toString();
+}
+
+// One filter pill: icon, "Bus: School Bus #3", chevron; click for its menu. allText = the
+// "no filter" choice (null for Time range, which always has one picked and so always looks set, like Command).
+function filterPill(key, iconName, label, choices, allText) {
+  const all = allText === null ? choices : [["", allText], ...choices];
+  const picked = all.find(([value]) => value === report[key]);
+  const shown = key === "range" && report.range === "custom" ? "Custom" : picked ? picked[1] : allText;
+  return `<div class="filter-wrap">
+    <button class="filter${allText === null || report[key] ? " set" : ""}" onclick="toggleMenu('${key}')">
+      ${icon(iconName, 18)}<span>${label}: ${esc(shown)}</span>${icon("chevdown", 16)}</button>
+    <div class="menu" id="menu-${key}" hidden>
+      ${all.map(([value, text]) => `<button class="menu-item${value === report[key] ? " active" : ""}"
+          data-key="${key}" data-value="${esc(value)}" onclick="setReportFilter(this.dataset.key, this.dataset.value)">
+          ${esc(text)}${value === report[key] ? icon("check", 20) : ""}</button>`).join("")}
+    </div></div>`;
+}
+
+// Open one filter menu (and close any other). Clicking outside or Escape closes it.
+function toggleMenu(key) {
+  const menu = $("menu-" + key);
+  const wasOpen = !menu.hidden;
+  closeMenus();
+  menu.hidden = wasOpen;
+}
+function closeMenus() { document.querySelectorAll(".menu").forEach(m => m.hidden = true); }
+document.addEventListener("click", e => { if (!e.target.closest(".filter-wrap")) closeMenus(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenus(); });
+
+function drawReportFilters() {
+  const trips = reportKind === "trips";
+  const choices = list => list.map(o => [o.id, o.name]);
+  // Left group wraps when the pills get long; Clear All + Export stay on the top line.
+  $("report-filters").innerHTML = `<div class="filter-group">
+    ${filterPill("range", "calendar", "Time Range", RANGES, null)}
+    ${report.range === "custom" ? `<span class="filter-dates">
+        <input type="date" value="${esc(report.start)}" onchange="setReportFilter('start', this.value)" aria-label="From">
+        <span class="muted">to</span>
+        <input type="date" value="${esc(report.end)}" onchange="setReportFilter('end', this.value)" aria-label="To"></span>` : ""}
+    ${filterPill("bus", "bus", "Bus", choices(reportOptions.buses), "All")}
+    ${filterPill("route", "route", "Route", choices(reportOptions.routes), "All")}
+    ${filterPill("driver", "wheel", "Driver", choices(reportOptions.drivers), "All")}
+    ${trips ? filterPill("result", "result", "Result", RESULTS, "All") : ""}
+    ${trips ? `<label class="search small">${icon("search", 18)}
+        <input id="report-q" placeholder="Search student" value="${esc(report.q)}" autocomplete="off"></label>` : ""}
+    </div>
+    <div class="filter-actions">
+      <button class="pill-btn" onclick="clearReportFilters()">Clear All</button>
+      <a class="pill-btn" id="report-export" href="#">${icon("download", 18)}Export</a>
+    </div>`;
+  // Only the table redraws while typing, so the box keeps focus.
+  if (trips) $("report-q").oninput = e => {
+    clearTimeout(reportTyping);
+    reportTyping = setTimeout(() => { report.q = e.target.value; loadReport(); }, 250);
+  };
+}
+
+function setReportFilter(key, value) { report[key] = value; drawReportFilters(); loadReport(); }
+function clearReportFilters() { report = { ...REPORT_DEFAULTS }; drawReportFilters(); loadReport(); }
+
+async function showReports(kind) {
+  reportKind = kind;
+  reportOptions = (await getJSON("/reports/options")) || reportOptions;
+  $("page").innerHTML = `<div class="filters" id="report-filters"></div>
+    <section class="panel runs-panel" id="report-table"><div class="empty-state">Loading…</div></section>
+    <div class="menu col-menu" id="menu-cols" hidden onclick="event.stopPropagation()"></div>`;
+  drawReportFilters();
+  loadReport();
+}
+
+async function loadReport() {
+  const mine = ++reportLoad;
+  const query = reportQuery();
+  $("report-export").href = `/reports/${reportKind}.csv?${query}`;
+  const rows = (await getJSON(`/reports/${reportKind}?${query}`)) || [];
+  if (mine !== reportLoad || !$("report-table")) return;   // a newer load started, or you left the page
+  reportRows = rows;
+  drawReportTable();
+}
+
+function drawReportTable() {
+  $("report-table").innerHTML = reportTable(reportKind, reportRows);
+}
+
+// "3:41 PM", or "Wed, Dec 3, 8:50 AM" when it isn't the route's day (marked off the next morning).
+function reportTime(t, runStarted) {
+  if (!t) return `<span class="muted">—</span>`;
+  return day(t) === day(runStarted) ? clock(t) : `${day(t)}, ${clock(t)}`;
+}
+
+// Panel heading: "Trips (1,339)" and a hint, or a note when the list is cut off.
+function reportHead(title, n) {
+  const hint = n > REPORT_LIMIT ? `Showing the first ${REPORT_LIMIT.toLocaleString()} · Export has all ${n.toLocaleString()}`
+                                : "Newest first · click a row for that route";
+  return `<div class="panel-head"><h2>${title}</h2><span class="count">${n.toLocaleString()}</span>
+    <span class="hint">${hint}</span></div>`;
+}
+
+// The columns of each report, in order. Each has a cell(row) that returns HTML, or
+// a text(row) that returns plain text (cut off with "…", full text on hover).
+//   must:  always shown, not in the ⋯ menu
+//   off:   hidden until picked in the ⋯ menu
+//   w:     share of the table's width; the shown columns split it by these
+//          (so turning columns on squeezes the others evenly, nothing collapses)
+// The ⋯ menu only changes the screen: Export always has every column.
+const DASH = `<span class="muted">—</span>`;
+const locText = loc => !loc ? "" : loc.address || `${loc.lat.toFixed(5)}, ${loc.lng.toFixed(5)}`;
+const REPORT_COLS = {
+  trips: [
+    {key: "date", label: "Date", must: true, w: 10, cell: t => day(t.run_started)},
+    {key: "ampm", label: "AM/PM", w: 7, cell: t => amPmTag(t.run_started)},
+    {key: "route", label: "Route · bus", must: true, w: 13, text: t => routeBus(t)},
+    {key: "driver", label: "Driver", off: true, w: 12, text: t => t.driver},
+    {key: "student", label: "Student", must: true, w: 17,
+     cell: t => `<div class="cell">${avatar(t.user_id, t.student, "small")}<span class="strong" title="${esc(t.student)}">${esc(t.student)}</span></div>`},
+    {key: "on", label: "Board time", w: 10, cls: "num", cell: t => reportTime(t.on, t.run_started)},
+    {key: "off", label: "Drop-off time", w: 10, cls: "num", cell: t => reportTime(t.off, t.run_started)},
+    {key: "on_loc", label: "Boarding location", off: true, w: 16, text: t => locText(t.on_loc)},
+    {key: "off_loc", label: "Drop-off location", off: true, w: 16, text: t => locText(t.off_loc)},
+    {key: "result", label: "Result", must: true, w: 17,
+     cell: t => {
+       // Notes under the status, minus "Scanned at 2:02 PM" (the CSV keeps it)
+       const notes = t.notes.split("; ").filter(n => n && !n.startsWith("Scanned at")).join("; ");
+       return `${status(t.status)}${notes ? `<div class="sub" title="${esc(notes)}">${esc(notes)}</div>` : ""}`;
+     }},
+  ],
+  routes: [
+    {key: "date", label: "Date", must: true, w: 10, cell: r => day(r.started_at)},
+    {key: "ampm", label: "AM/PM", w: 7, cell: r => amPmTag(r.started_at)},
+    {key: "route", label: "Route · bus", must: true, w: 14, text: r => routeBus(r)},
+    {key: "driver", label: "Driver", w: 15,
+     cell: r => `<span title="${esc(r.driver || "")}">${r.driver ? esc(r.driver) : DASH}</span>${
+                 r.started_by === "manager" ? `<span class="override">Manager start</span>` : ""}`},
+    {key: "start", label: "Start", w: 8, cls: "num", cell: r => clock(r.started_at)},
+    {key: "end", label: "End", w: 10, cls: "num", cell: r => runEnd(r)},
+    {key: "riders", label: "Riders", must: true, w: 8, cls: "num",
+     cell: r => `${r.riders}<span class="muted"> of ${r.on_roster}</span>`},
+    {key: "absent", label: "Absent", w: 7, cls: "num", cell: r => r.absent ?? DASH},
+    {key: "issues", label: "Issues", must: true, w: 16, cls: "issues", cell: r => issueCounts(r.issues)},
+  ],
+};
+
+// What you picked in the ⋯ menu: {"trips:on_loc": true, "routes:absent": false, ...}.
+// Remembered in this browser only; anything not in here uses the column's default.
+let reportRows = [];
+let colChoice = {};
+try { colChoice = JSON.parse(localStorage.getItem("reportColumns")) || {}; } catch { }
+
+function colShown(kind, col) {
+  return col.must || (colChoice[`${kind}:${col.key}`] ?? !col.off);
+}
+
+function toggleColumn(kind, key) {
+  const col = REPORT_COLS[kind].find(c => c.key === key);
+  colChoice[`${kind}:${key}`] = !colShown(kind, col);
+  try { localStorage.setItem("reportColumns", JSON.stringify(colChoice)); } catch { }
+  drawReportTable();
+  drawColumnMenu();
+}
+
+function reportTable(kind, rows) {
+  const title = kind === "trips" ? "Trips" : "Routes";
+  if (!rows.length) return reportHead(title, 0) + `<div class="empty-state">No ${kind} match these filters.</div>`;
+  const cols = REPORT_COLS[kind].filter(c => colShown(kind, c));
+  const cellHtml = (col, row) => {
+    if (col.cell) return `<td class="${col.cls || ""}">${col.cell(row)}</td>`;
+    const text = col.text(row);
+    return text ? `<td title="${esc(text)}">${esc(text)}</td>` : `<td>${DASH}</td>`;
+  };
+  const body = rows.slice(0, REPORT_LIMIT).map(row => {
+    const started = kind === "trips" ? row.run_started : row.started_at;
+    const ended = kind === "trips" ? row.run_ended : row.ended_at;
+    return `<tr class="link" onclick="location.hash='${runHash(row.door_id, started, ended)}'">
+      ${cols.map(c => cellHtml(c, row)).join("")}
+      <td class="run-chev">${kind === "routes" ? icon("chev", 16) : ""}</td></tr>`;
+  }).join("");
+  // Last header cell: the ⋯ button that opens the column menu.
+  // Widths as shares of the shown columns (95%; the last 5% is the ⋯ column).
+  // If that leaves under ~100 px a column, the panel scrolls sideways.
+  const total = cols.reduce((sum, c) => sum + c.w, 0);
+  return reportHead(title, rows.length) + `<table class="runs report" style="min-width:${cols.length * 100 + 56}px">
+    <colgroup>${cols.map(c => `<col style="width:${(95 * c.w / total).toFixed(2)}%">`).join("")}<col></colgroup>
+    <thead><tr>${cols.map(c => `<th>${c.label}</th>`).join("")}
+      <th class="col-dots-th"><button class="col-dots" id="col-dots" onclick="toggleColumnMenu(event)"
+        aria-label="Columns" title="Columns">${icon("dots", 20)}</button></th></tr></thead>
+    <tbody>${body}</tbody></table>`;
+}
+
+// The ⋯ menu sits outside the table (the table's panel scrolls sideways and would
+// cut it off), pinned under the button. Stays open while you tick columns.
+function toggleColumnMenu(e) {
+  e.stopPropagation();
+  const menu = $("menu-cols");
+  const wasOpen = !menu.hidden;
+  closeMenus();
+  if (wasOpen) return;
+  const box = $("col-dots").getBoundingClientRect();
+  menu.style.top = `${box.bottom + 6}px`;
+  menu.style.right = `${window.innerWidth - box.right}px`;
+  drawColumnMenu();
+  menu.hidden = false;
+}
+
+function drawColumnMenu() {
+  $("menu-cols").innerHTML = `<div class="menu-title">Columns</div>` +
+    REPORT_COLS[reportKind].filter(c => !c.must).map(c => {
+      const on = colShown(reportKind, c);
+      return `<button class="menu-item${on ? " active" : ""}" onclick="toggleColumn('${reportKind}', '${c.key}')">
+        ${c.label}${on ? icon("check", 20) : ""}</button>`;
+    }).join("");
+}
+// Scrolling the page would leave the pinned menu floating, so close it.
+document.addEventListener("scroll", e => {
+  if (!e.target.closest?.("#menu-cols") && $("menu-cols")) $("menu-cols").hidden = true;
+}, true);
+
+// Small "Export CSV" button for a page's own history (bus, student, driver): every trip, all time.
+function exportLink(filter, id, what) {
+  return `<a class="pill-btn small export" href="/reports/trips.csv?${filter}=${encodeURIComponent(id)}"
+    title="Every trip ${what}, as a spreadsheet. More filters on the Reports tab.">${icon("download", 16)}Export CSV</a>`;
 }
 
 // ------------------------------------------------------- search box ----
@@ -1237,6 +2119,17 @@ let clipNumber = 0;      // bumped on every open/close, so a slow answer for an
 // The bottom-left text: only used while loading, counting down, or on an error.
 function clipStatus(text) { $("player-status").textContent = text; }
 
+// Size the player box to this shape (width / height), and narrow the card so
+// the video is no taller than 65% of the window. null = the CSS default, 4:3.
+function setPlayerShape(ratio) {
+  const video = $("player-video");
+  const card = video.closest(".player-card");
+  if (!ratio) { video.style.aspectRatio = ""; card.style.width = ""; return; }
+  video.style.aspectRatio = ratio;
+  const maxWidth = Math.round(window.innerHeight * 0.65 * ratio);
+  card.style.width = `min(840px, 100%, ${maxWidth}px)`;
+}
+
 async function openClip(cameraId, at, title) {
   closeClip();
   const mine = clipNumber;
@@ -1292,6 +2185,12 @@ function playStream(url) {
     video.src = url;   // Safari plays HLS natively
   }
   video.play().catch(() => {});   // muted, so autoplay is allowed
+  // A camera that isn't 4:3: reshape the box once the clip loads (no black
+  // bars). Our bus cameras are 4:3, so for them nothing changes.
+  video.addEventListener("loadedmetadata", () => {
+    const ratio = video.videoWidth / video.videoHeight;
+    if (ratio && Math.abs(ratio - 4 / 3) > 0.01) setPlayerShape(ratio);
+  }, { once: true });
 }
 
 function closeClip() {
@@ -1302,6 +2201,7 @@ function closeClip() {
   // (buffered video, player state) carries over to the next one.
   const old = $("player-video");
   old.pause();
+  setPlayerShape(null);   // back to the CSS default before cloning
   old.replaceWith(old.cloneNode(false));
   clipStatus("");
   $("player").hidden = true;
@@ -1318,7 +2218,7 @@ document.addEventListener("click", e => {
 }, true);
 
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape") { closeClip(); closeCard(); if (routeMenuOpen) { routeMenuOpen = false; refresh(); } }
+  if (e.key === "Escape") { closeClip(); closeCard(); }
 });
 
 // ------------------------------------------------- unknown card pop-up ----
@@ -1374,17 +2274,33 @@ if (!noPinShown) {
 
 // ------------------------------------------------------ refresh loop ----
 // The page is picked from the part of the URL after "#":
-//   ""  buses overview  ·  "bus/<door_id>"  ·  "students"  ·  "student/<user_id>"
+//   ""  buses overview  ·  "bus/<door_id>"  ·  "bus/<door_id>/history"
+//   "run/<door_id>/<started_at>" (a past route)  ·  "students"  ·  "student/<user_id>"
 //   "drivers"  ·  "driver/<user_id>"
+//   "reports" (Trips)  ·  "reports/routes"   <- the second rail icon; different title and tabs
 
 async function refresh() {
   const hash = decodeURIComponent(location.hash.slice(1));
-  const tab = hash.startsWith("student") ? "students" : hash.startsWith("driver") ? "drivers" : "buses";
-  for (const name of ["buses", "students", "drivers"]) {
-    $("tab-" + name).className = $("rail-" + name).className = tab === name ? "active" : "";
+  const reports = hash === "reports" || hash.startsWith("reports/");
+  const tab = reports ? (hash === "reports/routes" ? "routes" : "trips")
+    : hash.startsWith("student") ? "students" : hash.startsWith("driver") ? "drivers" : "buses";
+  $("page-title").textContent = reports ? "Reports" : "Student Ridership";
+  $("tabs-ridership").hidden = $("ridership-tools").hidden = reports;
+  $("tabs-reports").hidden = !reports;
+  $("rail-ridership").className = reports ? "" : "active";
+  $("rail-reports").className = reports ? "active" : "";
+  for (const name of ["buses", "students", "drivers", "trips", "routes"]) {
+    $("tab-" + name).className = tab === name ? "active" : "";
   }
 
+  if (reports) return showReports(tab);
+
+  if (hash.startsWith("bus/") && hash.endsWith("/history")) return showBusHistory(hash.slice(4, -"/history".length));
   if (hash.startsWith("bus/")) return showBus(hash.slice(4));
+  if (hash.startsWith("run/")) {
+    const [doorId, startedAt] = hash.slice(4).split("/");
+    return showBus(doorId, Number(startedAt));
+  }
   if (hash.startsWith("student/")) return showStudent(hash.slice(8));
   if (hash.startsWith("driver/")) return showDriver(hash.slice(7));
   if (hash === "drivers") return showDrivers();
@@ -1395,13 +2311,13 @@ async function refresh() {
   return showOverview();
 }
 
-window.onhashchange = () => { window.scrollTo(0, 0); droppedOpen = false; openRuns.clear(); refresh(); };
+window.onhashchange = () => { cameFromApp = true; window.scrollTo(0, 0); droppedOpen = false; refresh(); };
 loadPhotos().then(refresh);
 // Skip a redraw while the mouse is on a bar or an issue preview, so the
 // hover label doesn't blink away every 2 s.
 setInterval(() => {
-  // ...and while the route picker is open, so it doesn't snap shut.
-  if (!document.querySelector(".bar:hover, .attn-wrap:hover, .has-preview:hover, .event:has(.card-peek-wrap):hover") && !routeMenuOpen) refresh();
+  if (location.hash.startsWith("#reports")) return;   // reloads on filter changes instead
+  if (!document.querySelector(".bar:hover, .attn-wrap:hover, .has-preview:hover, .event:has(.card-peek-wrap):hover")) refresh();
 }, 2000);
 </script>
 </body>

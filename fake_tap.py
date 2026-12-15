@@ -5,12 +5,13 @@ Usage (with the app running on port 8000):
     uv run python fake_tap.py student-1 "Test Student One"
 
 Optional: --door <door_id> to tap on a different bus (default: fake-bus-1).
-    uv run python fake_tap.py fake-student-001 "Esme Reyes" --door fake-bus-5
-Buses 3-5, Routes 3-5 and their students are in fake_buses.json. For a whole route, use simulate.py.
+    uv run python fake_tap.py <user_id> "Ross Pell" --door fake-bus-5
+Buses 3-5 are in fake_buses.json; Routes 3-5, their students and drivers are in
+Command (user_ids on /routes). For a whole route, use simulate.py.
 
 A driver's card starts their route on that bus, and ends it on the next tap:
-    uv run python fake_tap.py fake-driver-5 "Priya Shah" --door fake-bus-5    # starts Route 5
-    uv run python fake_tap.py fake-driver-5 "Priya Shah" --door fake-bus-4    # Bus 5 broke down: Route 5 moves to Bus 4
+    uv run python fake_tap.py <Priya's user_id> "Priya Shah" --door fake-bus-5    # starts Route 5
+    uv run python fake_tap.py <Priya's user_id> "Priya Shah" --door fake-bus-4    # Bus 5 broke down: Route 5 moves to Bus 4
 Use a real door_id (from the page URL after clicking a bus) to tap on that bus.
 
 Optional: --type <notification_type> to send something other than an accepted tap.

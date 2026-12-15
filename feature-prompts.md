@@ -126,6 +126,10 @@ simulate.py history should produce both AM and PM runs.
 
 ## 5. Parent phone CSV upload
 
+**Done 2026-12-03**, differently from the prompt below: matched on user_id
+from a downloaded template, uploaded numbers are display-only until consent
+is recorded on the student page. See CLAUDE.md "Parent numbers".
+
 ```
 Read CLAUDE.md, app.py (send_parent_text) and parents.json's format first.
 Depends on #1 (upload must be Mac-only).
